@@ -421,7 +421,8 @@ function formatNoticeBody(raw){
   }).join('');
 }
 function renderNotices(){
-  const sorted=[...notices].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  /* 実施日順（昇順）：2026年12月の行事のあとに2027年1月のグランド開きが来るよう、年をまたいでも時系列に並べる */
+  const sorted=[...notices].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
   $('#noticeEmpty').style.display=(!loadFailed&&sorted.length===0)?'block':'none';
   $('#noticeList').innerHTML=sorted.map((n,i)=>{
     const d=fmtDate(n.date);
