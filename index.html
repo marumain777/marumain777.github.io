@@ -212,9 +212,9 @@ html[data-hatch-size="small"] .widget p{font-size:11px;margin:2px 0}
 
     <!-- SCHEDULE -->
     <section class="section" id="sec-schedule">
-      <div class="sec-head"><div><h2>スケジュール</h2><p>練習・試合・合宿・遠征などの予定です。内容はスプレッドシートと連動しています。</p></div></div>
+      <div class="sec-head"><div><h2>スケジュール</h2><p>練習・試合・合宿・遠征などの予定です。今日以降の予定だけを表示しています。内容はスプレッドシートと連動しています。</p></div></div>
       <div class="list" id="schedList"></div>
-      <div class="empty" id="schedEmpty" style="display:none;max-width:820px"><b>予定はまだ登録されていません</b>スケジュールはまだ入力されていません。管理者がスプレッドシートに入力すると、次に開いたときにここへ表示されます。</div>
+      <div class="empty" id="schedEmpty" style="display:none;max-width:820px"><b>今後の予定はまだ登録されていません</b>今日以降の予定はまだ入力されていません。管理者がスプレッドシートに入力すると、次に開いたときにここへ表示されます。</div>
       <div class="admin-note"><b>予定の追加・変更について</b>予定の入力や修正は、管理者がスプレッドシート側で行います。反映したい予定がある場合は管理者までお知らせください。シートが更新されれば、このアプリを開き直すだけで最新の予定が見られます。</div>
     </section>
 
@@ -368,10 +368,11 @@ function resultOf(m){
 
 /* ---- rendering ---- */
 function renderSchedule(){
-  const list=[...schedules].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+  const today=new Date();const todayIso=today.getFullYear()+'-'+pad(today.getMonth()+1)+'-'+pad(today.getDate());
+  /* 過去の日付の予定は表示しない（今日以降のみ、日付なしは残す） */
+  const list=[...schedules].filter(s=>!s.date||s.date>=todayIso).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
   $('#schedEmpty').style.display=(!loadFailed&&list.length===0)?'block':'none';
   $('#schedList').innerHTML=list.map(s=>{const d=fmtDate(s.date);return `<div class="item"><div class="datebox"><b>${d.md?d.md.split('/')[1]:'–'}</b><span>${d.md?d.md.split('/')[0]+'月・'+d.dow:''}</span></div><div class="item-main"><b>${esc(s.title||'予定')}</b><div class="meta">${d.full}${s.time?' '+esc(s.time)+'〜':''}${s.place?' ／ '+esc(s.place):''}</div>${s.meet?`<div class="meet-line"><span class="meet-label">集合</span><span>${esc(s.meet)}</span></div>`:''}${s.memo?`<div class="meta">${esc(s.memo)}</div>`:''}</div></div>`}).join('');
-  const today=new Date();const todayIso=today.getFullYear()+'-'+pad(today.getMonth()+1)+'-'+pad(today.getDate());
   const up=list.find(s=>s.date&&s.date>=todayIso);
   if(up){const d=fmtDate(up.date);$('#nextBox').innerHTML=`<div class="next-date">${d.full}</div><p style="font-weight:800;font-size:18px;margin:6px 0 2px">${esc(up.title||'予定')}</p>${(up.time||up.place)?`<p class="meta">${up.time?esc(up.time)+'〜 ':''}${up.place?esc(up.place):''}</p>`:''}${up.meet?`<div class="meet-line"><span class="meet-label">集合</span><span>${esc(up.meet)}</span></div>`:''}${up.memo?`<p class="meta" style="margin-top:6px">${esc(up.memo)}</p>`:''}`;$('#wNext').textContent=d.full+' '+ (up.title||'予定');}
   else if(loadFailed){/* keep error box */}
