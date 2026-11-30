@@ -143,12 +143,6 @@ a{color:var(--navy2)}
 .admin-note{margin-top:16px;max-width:820px;background:var(--sky);border-radius:14px;padding:14px 16px;font-size:13px;color:var(--ink)}
 .admin-note b{display:block;margin-bottom:2px}
 .note{font-size:12px;color:var(--muted)}
-.install-guide{margin-top:28px;max-width:820px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;font-size:13px}
-.install-guide b{display:block;font-size:14px;margin-bottom:4px}
-.install-guide p{margin:4px 0;color:var(--muted)}
-.install-guide .ig-how{color:var(--ink)}
-.install-guide .ig-how span{display:inline-block;font-weight:800;font-size:11px;letter-spacing:.05em;background:var(--sky);border:1px solid var(--line);border-radius:999px;padding:2px 8px;margin-right:8px;color:var(--ink)}
-.install-guide .btn{margin-top:10px}
 .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:18px;background:#12263f;color:#fff;padding:12px 16px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 footer{margin-top:28px;color:var(--muted);font-size:12px;text-align:center}
@@ -239,15 +233,6 @@ html[data-hatch-size="small"] .widget p{font-size:11px;margin:2px 0}
       <div class="empty" id="noticeEmpty" style="display:none;max-width:820px"><b>お知らせはありません</b>現在、掲載中のお知らせはありません。新しいお知らせが登録されると、次に開いたときにここへ表示されます。</div>
       <div class="admin-note"><b>お知らせの追加・変更について</b>お知らせの入力や修正は、管理者がスプレッドシート側で行います。シートが更新されれば、このアプリを開き直すだけで最新のお知らせが見られます。</div>
     </section>
-
-    <div class="install-guide" id="installGuide">
-      <b>アプリとして使うには（ホーム画面に追加）</b>
-      <p>ホーム画面に追加すると、普通のアプリのように「Kawagoe 41」のアイコンから全画面で開けます。</p>
-      <p class="ig-how"><span>Android</span>Chromeのメニュー（︙）→「アプリをインストール」または「ホーム画面に追加」</p>
-      <p class="ig-how"><span>iPhone</span>Safariの共有ボタン（□に↑）→「ホーム画面に追加」</p>
-      <p>前に追加したアイコンの絵が「Kawagoe 41」と違う場合は、古いアイコンが端末に残っていることがあります。そのアイコンを長押しして削除してから、もう一度追加し直してください。</p>
-      <button class="btn" id="installBtn" type="button" style="display:none">アプリをインストール</button>
-    </div>
 
     <footer>川越ボーイズ 41期 父母専用アプリ ／ データは管理者がスプレッドシートで更新しています</footer>
   </main>
@@ -490,12 +475,9 @@ async function loadData(manual){
 $('#refreshBtn').addEventListener('click',()=>loadData(true));
 loadData(false);
 
-/* ---- PWA: Service Worker登録とインストール案内 ----
+/* ---- PWA: Service Worker登録 ----
    SWはアプリの外枠だけをキャッシュし、シートのデータは常にネットワークから取得する。 */
 (function(){
-  const guide=$('#installGuide');
-  const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
-  if(standalone&&guide)guide.style.display='none';
   if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
     window.addEventListener('load',()=>{
       navigator.serviceWorker.register('data:application/javascript;base64,Lyog5bed6LaK44Oc44O844Kk44K6NDHmnJ/jgqLjg5fjg6ogU2VydmljZSBXb3JrZXIKICAg44Kt44Oj44OD44K344Ol44GZ44KL44Gu44Gv44Ki44OX44Oq44Gu5aSW5p6g77yISFRNTOODu+OCouOCpOOCs+ODs+ODu+WGmeecn+ODu+ODleOCqeODs+ODiO+8ieOBoOOBkeOAggogICDjgrnjg5fjg6zjg4Pjg4njgrfjg7zjg4jjga7jg4fjg7zjgr/vvIhkb2NzLmdvb2dsZS5jb20g44GuIGd2aXogSlNPTu+8ieOBr+e1tuWvvuOBq+OCreODo+ODg+OCt+ODpeOBm+OBmuOAgQogICDluLjjgavjg43jg4Pjg4jjg6/jg7zjgq/jgYvjgonmnIDmlrDjgpLlj5blvpfjgZnjgovjgIIgKi8KY29uc3QgQ0FDSEVfTkFNRSA9ICdrYXdhZ29lNDEtc2hlbGwtdjInOwoKLyog5aSW5p6g44Gu44Ki44K744OD44OI77yI44GT44GuU1fjg5XjgqHjgqTjg6vjgYvjgonopovjgZ/nm7jlr77jg5HjgrnvvIkgKi8KY29uc3QgU0hFTExfQVNTRVRTID0gWwogICcuLi9pbmRleC5odG1sJywKICAnLi9tYW5pZmVzdC53ZWJtYW5pZmVzdCcsCiAgJy4vaWNvbi0xOTIucG5nJywKICAnLi9pY29uLTUxMi5wbmcnLAogICcuL2ljb24tbWFza2FibGUtMTkyLnBuZycsCiAgJy4vaWNvbi1tYXNrYWJsZS01MTIucG5nJywKICAnLi9hcHBsZS10b3VjaC1pY29uLXYyLnBuZycsCiAgJy4vYXBwbGUtdG91Y2gtaWNvbi0xNjcucG5nJywKICAnLi9hcHBsZS10b3VjaC1pY29uLTE1Mi5wbmcnLAogICcuL2Zhdmljb24tMzIucG5nJywKICAnLi9mYXZpY29uLmljbycsCiAgJy4vdGVhbS1waG90by5qcGcnCl07CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoJ2luc3RhbGwnLCAoZXZlbnQpID0+IHsKICBldmVudC53YWl0VW50aWwoCiAgICBjYWNoZXMub3BlbihDQUNIRV9OQU1FKQogICAgICAudGhlbigoY2FjaGUpID0+IGNhY2hlLmFkZEFsbChTSEVMTF9BU1NFVFMpKQogICAgICAuY2F0Y2goKCkgPT4geyAvKiDkuIDpg6jlpLHmlZfjgZfjgabjgoLjgqTjg7Pjgrnjg4jjg7zjg6vjga/ntpnntprjgZnjgosgKi8gfSkKICAgICAgLnRoZW4oKCkgPT4gc2VsZi5za2lwV2FpdGluZygpKQogICk7Cn0pOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCdhY3RpdmF0ZScsIChldmVudCkgPT4gewogIGV2ZW50LndhaXRVbnRpbCgKICAgIGNhY2hlcy5rZXlzKCkKICAgICAgLnRoZW4oKGtleXMpID0+IFByb21pc2UuYWxsKGtleXMuZmlsdGVyKChrKSA9PiBrICE9PSBDQUNIRV9OQU1FKS5tYXAoKGspID0+IGNhY2hlcy5kZWxldGUoaykpKSkKICAgICAgLnRoZW4oKCkgPT4gc2VsZi5jbGllbnRzLmNsYWltKCkpCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoJ2ZldGNoJywgKGV2ZW50KSA9PiB7CiAgY29uc3QgcmVxID0gZXZlbnQucmVxdWVzdDsKICBpZiAocmVxLm1ldGhvZCAhPT0gJ0dFVCcpIHJldHVybjsKCiAgY29uc3QgdXJsID0gbmV3IFVSTChyZXEudXJsKTsKCiAgLyog44K544OX44Os44OD44OJ44K344O844OI44Gu44OH44O844K/44GvIG5ldHdvcmstb25see+8iOOCreODo+ODg+OCt+ODpeOBl+OBquOBhOODu+iqreOBv+OBq+ihjOOBi+OBquOBhO+8iSAqLwogIGlmICh1cmwuaG9zdG5hbWUgPT09ICdkb2NzLmdvb2dsZS5jb20nIHx8IHVybC5ob3N0bmFtZS5lbmRzV2l0aCgnLmdvb2dsZXVzZXJjb250ZW50LmNvbScpKSB7CiAgICByZXR1cm47IC8qIHJlc3BvbmRXaXRoIOOBm+OBmuOAgemAmuW4uOOBruODjeODg+ODiOODr+ODvOOCr+WPluW+l+OBq+S7u+OBm+OCiyAqLwogIH0KCiAgLyog44Oa44O844K46YG356e744GvIG5ldHdvcmstZmlyc3TvvJrjgqrjg7Pjg6njgqTjg7PmmYLjga/luLjjgavmnIDmlrDjga5IVE1M44CB5aSx5pWX5pmC44Gu44G/44Kt44Oj44OD44K344OlICovCiAgaWYgKHJlcS5tb2RlID09PSAnbmF2aWdhdGUnKSB7CiAgICBldmVudC5yZXNwb25kV2l0aCgKICAgICAgZmV0Y2gocmVxKQogICAgICAgIC50aGVuKChyZXMpID0+IHsKICAgICAgICAgIGNvbnN0IGNvcHkgPSByZXMuY2xvbmUoKTsKICAgICAgICAgIGNhY2hlcy5vcGVuKENBQ0hFX05BTUUpLnRoZW4oKGNhY2hlKSA9PiBjYWNoZS5wdXQoJy4uL2luZGV4Lmh0bWwnLCBjb3B5KSkuY2F0Y2goKCkgPT4ge30pOwogICAgICAgICAgcmV0dXJuIHJlczsKICAgICAgICB9KQogICAgICAgIC5jYXRjaCgoKSA9PiBjYWNoZXMubWF0Y2goJy4uL2luZGV4Lmh0bWwnLCB7IGlnbm9yZVNlYXJjaDogdHJ1ZSB9KSkKICAgICk7CiAgICByZXR1cm47CiAgfQoKICAvKiDlkIzkuIDjgqrjg6rjgrjjg7Pjga7lpJbmnqDjgqLjgrvjg4Pjg4jjga8gY2FjaGUtZmlyc3TvvIjjgYLjgozjgbDljbPooajnpLrjgZfjgIHoo4/jgafmm7TmlrDvvIkgKi8KICBpZiAodXJsLm9yaWdpbiA9PT0gc2VsZi5sb2NhdGlvbi5vcmlnaW4pIHsKICAgIGV2ZW50LnJlc3BvbmRXaXRoKAogICAgICBjYWNoZXMubWF0Y2gocmVxLCB7IGlnbm9yZVNlYXJjaDogdHJ1ZSB9KS50aGVuKChjYWNoZWQpID0+IHsKICAgICAgICBjb25zdCBuZXR3b3JrID0gZmV0Y2gocmVxKS50aGVuKChyZXMpID0+IHsKICAgICAgICAgIGlmIChyZXMgJiYgcmVzLm9rKSB7CiAgICAgICAgICAgIGNvbnN0IGNvcHkgPSByZXMuY2xvbmUoKTsKICAgICAgICAgICAgY2FjaGVzLm9wZW4oQ0FDSEVfTkFNRSkudGhlbigoY2FjaGUpID0+IGNhY2hlLnB1dChyZXEsIGNvcHkpKS5jYXRjaCgoKSA9PiB7fSk7CiAgICAgICAgICB9CiAgICAgICAgICByZXR1cm4gcmVzOwogICAgICAgIH0pLmNhdGNoKCgpID0+IGNhY2hlZCk7CiAgICAgICAgcmV0dXJuIGNhY2hlZCB8fCBuZXR3b3JrOwogICAgICB9KQogICAgKTsKICAgIHJldHVybjsKICB9CgogIC8qIOODleOCqeODs+ODiOetieOBruWklumDqOOCouOCu+ODg+ODiOOBryBjYWNoZS1maXJzdO+8iOOCt+ODvOODiOODh+ODvOOCv+OBr+WQq+OBvuOBquOBhO+8iSAqLwogIGV2ZW50LnJlc3BvbmRXaXRoKAogICAgY2FjaGVzLm1hdGNoKHJlcSwgeyBpZ25vcmVTZWFyY2g6IHRydWUgfSkudGhlbigoY2FjaGVkKSA9PiB7CiAgICAgIGlmIChjYWNoZWQpIHJldHVybiBjYWNoZWQ7CiAgICAgIHJldHVybiBmZXRjaChyZXEpLnRoZW4oKHJlcykgPT4gewogICAgICAgIGlmIChyZXMgJiYgKHJlcy5vayB8fCByZXMudHlwZSA9PT0gJ29wYXF1ZScpKSB7CiAgICAgICAgICBjb25zdCBjb3B5ID0gcmVzLmNsb25lKCk7CiAgICAgICAgICBjYWNoZXMub3BlbihDQUNIRV9OQU1FKS50aGVuKChjYWNoZSkgPT4gY2FjaGUucHV0KHJlcSwgY29weSkpLmNhdGNoKCgpID0+IHt9KTsKICAgICAgICB9CiAgICAgICAgcmV0dXJuIHJlczsKICAgICAgfSk7CiAgICB9KQogICk7Cn0pOwo=',{scope:'./'})
@@ -503,19 +485,6 @@ loadData(false);
         .catch(()=>{});
     });
   }
-  let deferredPrompt=null;
-  window.addEventListener('beforeinstallprompt',e=>{
-    e.preventDefault();deferredPrompt=e;
-    const btn=$('#installBtn');if(btn)btn.style.display='inline-block';
-  });
-  const btn=$('#installBtn');
-  if(btn)btn.addEventListener('click',()=>{
-    if(!deferredPrompt)return;
-    const showInstall=deferredPrompt['prompt'];
-    showInstall.call(deferredPrompt);
-    deferredPrompt.userChoice.then(()=>{deferredPrompt=null;btn.style.display='none';}).catch(()=>{});
-  });
-  window.addEventListener('appinstalled',()=>{if(guide)guide.style.display='none';});
 })();
 </script>
 </body>
