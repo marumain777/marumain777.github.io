@@ -208,6 +208,7 @@ a{color:var(--navy2)}
 .stat-table.bat th,.stat-table.bat td{padding:7px 3px}
 .stat-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -2px;padding:0 2px}
 .stat-table-wrap .stat-table.bat{min-width:660px}
+.stat-table-wrap .stat-table.pitch{min-width:730px}
 .stat-table td.hr{font-weight:700;color:var(--muted)}
 .stat-table td.hr.has{font-weight:900;color:var(--red2);background:#fff4cc;border-radius:6px}
 @media(prefers-color-scheme:dark){.stat-table td.hr.has{color:#ffd94d;background:#3a3200}}
@@ -872,6 +873,26 @@ function fmtOPS(b){
   if(v==null||isNaN(v))return'–';
   return v>=1?v.toFixed(3):v.toFixed(3).replace(/^0/,'');
 }
+/* 投手の計算指標：防御率はチームでこれまで使ってきた「自責点×9÷投球回」で統一する */
+function fmtERA(er,ip){
+  if(er==null||ip==null||ip===0)return'–';
+  return (er*9/ip).toFixed(2);
+}
+function fmtWHIP(hits,bb,ip){
+  if(hits==null||bb==null||ip==null||ip===0)return'–';
+  return ((hits+bb)/ip).toFixed(2);
+}
+function fmtK9(so,ip){
+  if(so==null||ip==null||ip===0)return'–';
+  return (so*9/ip).toFixed(2);
+}
+function fmtBAA(hits,bf,bb){
+  if(hits==null||bf==null||bb==null)return'–';
+  const den=bf-bb;
+  if(den<=0)return'–';
+  const v=hits/den;
+  return v>=1?v.toFixed(3):v.toFixed(3).replace(/^0/,'');
+}
 function battingTableHTML(info){
   if(!info||!info.rows.length)return `<div class="card stat-card"><h3>野手成績</h3><div class="empty"><b>この試合の野手成績はまだ入力されていません</b>スコアブックの記録がスプレッドシートに入力されると、ここに表示されます。</div></div>`;
   const rows=info.rows;
@@ -883,7 +904,17 @@ function battingTableHTML(info){
 function pitchingTableHTML(info){
   if(!info||!info.rows.length)return `<div class="card stat-card"><h3>投手成績</h3><div class="empty"><b>この試合の投手成績はまだ入力されていません</b>スコアブックの記録がスプレッドシートに入力されると、ここに表示されます。</div></div>`;
   const rows=info.rows;
-  return `<div class="card stat-card"><h3>投手成績</h3>${info.combined?`<p class="combined-note">この日の投手成績は、同日2試合分を試合ごとに分けられなかったため、2試合分をまとめて表示しています。</p>`:''}<table class="stat-table pitch"><thead><tr><th class="nm">投手</th><th>投球回</th><th>打者</th><th>被安打</th><th>四死球</th><th>三振</th><th>失点</th><th>自責点</th></tr></thead><tbody>${rows.map(p=>`<tr><td class="nm">${esc(p.pitcher)}</td><td>${fmtIP(p.ip)}</td><td>${numCell(p.bf)}</td><td>${numCell(p.hits)}</td><td>${numCell(p.bb)}</td><td>${numCell(p.so)}</td><td>${numCell(p.runs)}</td><td>${numCell(p.er)}</td></tr>`).join('')}</tbody></table><p class="note" style="margin-top:8px">「–」はシートで空欄の項目です。</p></div>`;
+  const tot={ip:0,bf:0,hits:0,bb:0,so:0,runs:0,er:0,pitches:0};
+  let hasPitches=false;
+  rows.forEach(p=>{tot.ip+=p.ip||0;tot.bf+=p.bf||0;tot.hits+=p.hits||0;tot.bb+=p.bb||0;tot.so+=p.so||0;tot.runs+=p.runs||0;tot.er+=p.er||0;if(p.pitches!=null){tot.pitches+=p.pitches;hasPitches=true}});
+  const isSolo=!info.combined&&rows.length===1;
+  function soloBadge(p){
+    if(!isSolo)return'';
+    if(p.runs===0)return' <span class="pill gold" style="margin-left:4px;vertical-align:1px">完封</span>';
+    if(p.runs!=null&&p.runs>0)return' <span class="pill blue" style="margin-left:4px;vertical-align:1px">完投</span>';
+    return'';
+  }
+  return `<div class="card stat-card"><h3>投手成績</h3>${info.combined?`<p class="combined-note">この日の投手成績は、同日2試合分を試合ごとに分けられなかったため、2試合分をまとめて表示しています。</p>`:''}<div class="stat-table-wrap"><table class="stat-table pitch"><thead><tr><th class="nm">投手</th><th>投球回</th><th>球数</th><th>打者</th><th>被安打</th><th>四死球</th><th>三振</th><th>失点</th><th>自責点</th><th>防御率</th><th>WHIP</th><th>奪三振率</th><th>被打率</th></tr></thead><tbody>${rows.map(p=>`<tr><td class="nm">${esc(p.pitcher)}${soloBadge(p)}</td><td>${fmtIP(p.ip)}</td><td>${numCell(p.pitches)}</td><td>${numCell(p.bf)}</td><td>${numCell(p.hits)}</td><td>${numCell(p.bb)}</td><td>${numCell(p.so)}</td><td>${numCell(p.runs)}</td><td>${numCell(p.er)}</td><td class="avg">${fmtERA(p.er,p.ip)}</td><td class="avg">${fmtWHIP(p.hits,p.bb,p.ip)}</td><td class="avg">${fmtK9(p.so,p.ip)}</td><td class="avg">${fmtBAA(p.hits,p.bf,p.bb)}</td></tr>`).join('')}</tbody><tfoot><tr><td class="nm">合計</td><td>${fmtIP(tot.ip)}</td><td>${hasPitches?tot.pitches:'–'}</td><td>${tot.bf}</td><td>${tot.hits}</td><td>${tot.bb}</td><td>${tot.so}</td><td>${tot.runs}</td><td>${tot.er}</td><td class="avg">${fmtERA(tot.er,tot.ip)}</td><td class="avg">${fmtWHIP(tot.hits,tot.bb,tot.ip)}</td><td class="avg">${fmtK9(tot.so,tot.ip)}</td><td class="avg">${fmtBAA(tot.hits,tot.bf,tot.bb)}</td></tr></tfoot></table></div><p class="note" style="margin-top:8px">防御率は自責点×9÷投球回で計算しています。WHIPは1イニングあたりに出した走者の数（（被安打＋四死球）÷投球回）で小さいほど、奪三振率は9回あたりの三振の数で大きいほど、好投の目安になります。被打率は被安打÷（打者－四死球）で計算していますが、相手の失策による出塁も分母に含まれるため、目安の数値です。「–」はシートで空欄の項目です。</p></div>`;
 }
 function renderMatchDetail(){
   const box=$('#matchDetail');if(!box)return;
