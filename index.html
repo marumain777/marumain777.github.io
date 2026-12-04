@@ -579,7 +579,8 @@ function parsePitchers(table){
     so:cellNum(cells[7]),
     runs:cellNum(cells[8]),
     er:cellNum(cells[9]),
-    pitches:cellNum(cells[10])
+    pitches:cellNum(cells[10]),
+    decision:cellText(cells[11]).trim()
   })).filter(p=>p.pitcher);
 }
 /* 同日・同相手の複数試合（ダブルヘッダー）について、シートに並んだ個人成績の行を
@@ -915,7 +916,14 @@ function pitchingTableHTML(info){
     if(p.runs!=null&&p.runs>0)return' <span class="pill blue" style="margin-left:4px;vertical-align:1px">完投</span>';
     return'';
   }
-  return `<div class="card stat-card"><h3>投手成績</h3>${info.combined?`<p class="combined-note">この日の投手成績は、同日2試合分を試合ごとに分けられなかったため、2試合分をまとめて表示しています。</p>`:''}<div class="stat-table-wrap"><table class="stat-table pitch"><thead><tr><th class="nm">投手</th><th>投球回</th><th>球数</th><th>打者</th><th>被安打</th><th>四死球</th><th>三振</th><th>失点</th><th>自責点</th><th>防御率</th><th>WHIP</th><th>奪三振率</th><th>被打率</th></tr></thead><tbody>${rows.map(p=>`<tr><td class="nm">${esc(p.pitcher)}${soloBadge(p)}</td><td>${fmtIP(p.ip)}</td><td>${numCell(p.pitches)}</td><td>${numCell(p.bf)}</td><td>${numCell(p.hits)}</td><td>${numCell(p.bb)}</td><td>${numCell(p.so)}</td><td>${numCell(p.runs)}</td><td>${numCell(p.er)}</td><td class="avg">${fmtERA(p.er,p.ip)}</td><td class="avg">${fmtWHIP(p.hits,p.bb,p.ip)}</td><td class="avg">${fmtK9(p.so,p.ip)}</td><td class="avg">${fmtBAA(p.hits,p.bf,p.bb)}</td></tr>`).join('')}</tbody><tfoot><tr><td class="nm">合計</td><td>${fmtIP(tot.ip)}</td><td>${hasPitches?tot.pitches:'–'}</td><td>${tot.bf}</td><td>${tot.hits}</td><td>${tot.bb}</td><td>${tot.so}</td><td>${tot.runs}</td><td>${tot.er}</td><td class="avg">${fmtERA(tot.er,tot.ip)}</td><td class="avg">${fmtWHIP(tot.hits,tot.bb,tot.ip)}</td><td class="avg">${fmtK9(tot.so,tot.ip)}</td><td class="avg">${fmtBAA(tot.hits,tot.bf,tot.bb)}</td></tr></tfoot></table></div><ul class="note note-list"><li>防御率は自責点×9÷投球回で計算しています。</li><li>WHIPは1イニングあたりに出した走者の数（（被安打＋四死球）÷投球回）で、小さいほど好投の目安になります。</li><li>奪三振率は9回あたりの三振の数で、大きいほど好投の目安になります。</li><li>被打率は被安打÷（打者－四死球）で計算していますが、相手の失策による出塁も分母に含まれるため、目安の数値です。</li><li>「–」はシートで空欄の項目です。</li></ul></div>`;
+  function decisionBadge(p){
+    const d=p.decision||'';
+    if(d.indexOf('セーブ')===0)return' <span class="pill gold" style="margin-left:4px;vertical-align:1px">セーブ</span>';
+    if(d.indexOf('勝')===0)return' <span class="pill red" style="margin-left:4px;vertical-align:1px">勝ち投手</span>';
+    if(d.indexOf('負')===0||d.indexOf('敗')===0)return' <span class="pill gray" style="margin-left:4px;vertical-align:1px">負け投手</span>';
+    return'';
+  }
+  return `<div class="card stat-card"><h3>投手成績</h3>${info.combined?`<p class="combined-note">この日の投手成績は、同日2試合分を試合ごとに分けられなかったため、2試合分をまとめて表示しています。</p>`:''}<div class="stat-table-wrap"><table class="stat-table pitch"><thead><tr><th class="nm">投手</th><th>投球回</th><th>球数</th><th>打者</th><th>被安打</th><th>四死球</th><th>三振</th><th>失点</th><th>自責点</th><th>防御率</th><th>WHIP</th><th>奪三振率</th><th>被打率</th></tr></thead><tbody>${rows.map(p=>`<tr><td class="nm">${esc(p.pitcher)}${decisionBadge(p)}${soloBadge(p)}</td><td>${fmtIP(p.ip)}</td><td>${numCell(p.pitches)}</td><td>${numCell(p.bf)}</td><td>${numCell(p.hits)}</td><td>${numCell(p.bb)}</td><td>${numCell(p.so)}</td><td>${numCell(p.runs)}</td><td>${numCell(p.er)}</td><td class="avg">${fmtERA(p.er,p.ip)}</td><td class="avg">${fmtWHIP(p.hits,p.bb,p.ip)}</td><td class="avg">${fmtK9(p.so,p.ip)}</td><td class="avg">${fmtBAA(p.hits,p.bf,p.bb)}</td></tr>`).join('')}</tbody><tfoot><tr><td class="nm">合計</td><td>${fmtIP(tot.ip)}</td><td>${hasPitches?tot.pitches:'–'}</td><td>${tot.bf}</td><td>${tot.hits}</td><td>${tot.bb}</td><td>${tot.so}</td><td>${tot.runs}</td><td>${tot.er}</td><td class="avg">${fmtERA(tot.er,tot.ip)}</td><td class="avg">${fmtWHIP(tot.hits,tot.bb,tot.ip)}</td><td class="avg">${fmtK9(tot.so,tot.ip)}</td><td class="avg">${fmtBAA(tot.hits,tot.bf,tot.bb)}</td></tr></tfoot></table></div><ul class="note note-list"><li>防御率は自責点×9÷投球回で計算しています。</li><li>WHIPは1イニングあたりに出した走者の数（（被安打＋四死球）÷投球回）で、小さいほど好投の目安になります。</li><li>奪三振率は9回あたりの三振の数で、大きいほど好投の目安になります。</li><li>被打率は被安打÷（打者－四死球）で計算していますが、相手の失策による出塁も分母に含まれるため、目安の数値です。</li><li>名前の横の「勝ち投手」「負け投手」「セーブ」は、スコアブックの経過から判定したその試合の記録です。</li><li>「–」はシートで空欄の項目です。</li></ul></div>`;
 }
 function renderMatchDetail(){
   const box=$('#matchDetail');if(!box)return;
@@ -923,8 +931,19 @@ function renderMatchDetail(){
   if(!m){box.innerHTML=`<div class="empty"><b>試合が見つかりませんでした</b>「戻る」で一覧に戻って、もう一度選んでください。</div>`;return}
   const r=resultOf(m);const d=fmtDate(m.date);const gi=matchGroupInfo(m);
   const sc=(m.scoreFor!=null&&m.scoreAgainst!=null)?`${m.scoreFor} − ${m.scoreAgainst}`:'スコア未入力';
-  let html=`<div class="card detail-head-card"><div style="display:flex;gap:14px;align-items:flex-start"><div class="result-badge ${r}">${r==='win'?'勝':r==='lose'?'敗':'分'}</div><div class="item-main"><b style="font-size:17px">vs ${esc(m.opponent||'対戦相手未入力')}</b>${m.comp?` <span class="pill gray">${esc(m.comp)}</span>`:''}${gi.total>1?` <span class="pill blue">第${gi.ord}試合</span>`:''}<div class="score" style="font-size:28px">${sc}</div><div class="meta">${d.full}${m.memo?' ／ '+esc(m.memo):''}</div></div></div></div>`;
   const bi=batterInfo[m._idx],pi=pitcherInfo[m._idx];
+  let decLine='';
+  if(pi&&pi.rows.length&&!pi.combined){
+    const wP=pi.rows.find(p=>(p.decision||'').indexOf('勝')===0);
+    const lP=pi.rows.find(p=>/^(負|敗)/.test(p.decision||''));
+    const sP=pi.rows.find(p=>(p.decision||'').indexOf('セーブ')===0);
+    const parts=[];
+    if(wP)parts.push('勝ち投手：'+esc(wP.pitcher));
+    if(lP)parts.push('負け投手：'+esc(lP.pitcher));
+    if(sP)parts.push('セーブ：'+esc(sP.pitcher));
+    if(parts.length)decLine=`<div class="meta" style="margin-top:4px;font-weight:700;color:var(--ink)">${parts.join(' ／ ')}</div>`;
+  }
+  let html=`<div class="card detail-head-card"><div style="display:flex;gap:14px;align-items:flex-start"><div class="result-badge ${r}">${r==='win'?'勝':r==='lose'?'敗':'分'}</div><div class="item-main"><b style="font-size:17px">vs ${esc(m.opponent||'対戦相手未入力')}</b>${m.comp?` <span class="pill gray">${esc(m.comp)}</span>`:''}${gi.total>1?` <span class="pill blue">第${gi.ord}試合</span>`:''}<div class="score" style="font-size:28px">${sc}</div><div class="meta">${d.full}${m.memo?' ／ '+esc(m.memo):''}</div>${decLine}</div></div></div>`;
   const hasB=!!(bi&&bi.rows.length),hasP=!!(pi&&pi.rows.length);
   if(loadFailed){
     html+=`<div class="empty" style="max-width:820px"><b>データを読み込めませんでした</b>通信状態を確認して、もう一度お試しください。</div>`;
