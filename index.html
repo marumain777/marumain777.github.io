@@ -206,6 +206,8 @@ a{color:var(--navy2)}
 .stat-table.pitch th{font-size:10.5px}
 .stat-table.bat{font-size:12.5px}
 .stat-table.bat th,.stat-table.bat td{padding:7px 3px}
+.stat-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -2px;padding:0 2px}
+.stat-table-wrap .stat-table.bat{min-width:660px}
 .stat-table td.hr{font-weight:700;color:var(--muted)}
 .stat-table td.hr.has{font-weight:900;color:var(--red2);background:#fff4cc;border-radius:6px}
 @media(prefers-color-scheme:dark){.stat-table td.hr.has{color:#ffd94d;background:#3a3200}}
@@ -552,7 +554,12 @@ function parseBatters(table){
     bb:cellNum(cells[5]),
     runs:cellNum(cells[6]),
     hr:cellNum(cells[7]),
-    sb:cellNum(cells[8])
+    sb:cellNum(cells[8]),
+    sh:cellNum(cells[9])||0,
+    sf:cellNum(cells[10])||0,
+    rbi:cellNum(cells[11])||0,
+    dbl:cellNum(cells[12])||0,
+    tpl:cellNum(cells[13])||0
   })).filter(b=>b.player);
 }
 function parsePitchers(table){
@@ -849,13 +856,29 @@ function fmtAvg(h,ab){
   const v=h/ab;
   return v>=1?v.toFixed(3):v.toFixed(3).replace(/^0/,'');
 }
+function calcOPS(b){
+  if(!b)return null;
+  const ab=b.ab||0,hits=b.hits||0,bb=b.bb||0,sf=b.sf||0,dbl=b.dbl||0,tpl=b.tpl||0,hr=b.hr||0;
+  const obpDen=ab+bb+sf;
+  if(ab===0||obpDen===0)return null;
+  const singles=hits-dbl-tpl-hr;
+  const tb=singles+dbl*2+tpl*3+hr*4;
+  const obp=(hits+bb)/obpDen;
+  const slg=tb/ab;
+  return obp+slg;
+}
+function fmtOPS(b){
+  const v=calcOPS(b);
+  if(v==null||isNaN(v))return'–';
+  return v>=1?v.toFixed(3):v.toFixed(3).replace(/^0/,'');
+}
 function battingTableHTML(info){
   if(!info||!info.rows.length)return `<div class="card stat-card"><h3>野手成績</h3><div class="empty"><b>この試合の野手成績はまだ入力されていません</b>スコアブックの記録がスプレッドシートに入力されると、ここに表示されます。</div></div>`;
   const rows=info.rows;
-  const tot={ab:0,hits:0,bb:0,runs:0,hr:0,sb:0};
-  rows.forEach(b=>{tot.ab+=b.ab||0;tot.hits+=b.hits||0;tot.bb+=b.bb||0;tot.runs+=b.runs||0;tot.hr+=b.hr||0;tot.sb+=b.sb||0});
+  const tot={ab:0,hits:0,bb:0,runs:0,hr:0,sb:0,sh:0,sf:0,rbi:0,dbl:0,tpl:0};
+  rows.forEach(b=>{tot.ab+=b.ab||0;tot.hits+=b.hits||0;tot.bb+=b.bb||0;tot.runs+=b.runs||0;tot.hr+=b.hr||0;tot.sb+=b.sb||0;tot.sh+=b.sh||0;tot.sf+=b.sf||0;tot.rbi+=b.rbi||0;tot.dbl+=b.dbl||0;tot.tpl+=b.tpl||0});
   function hrCell(v){const n=v||0;return `<td class="hr${n>0?' has':''}">${n}</td>`}
-  return `<div class="card stat-card"><h3>野手成績</h3>${info.combined?`<p class="combined-note">この日の野手成績は、同日2試合分を試合ごとに分けられなかったため、2試合分をまとめて表示しています。</p>`:''}<table class="stat-table bat"><thead><tr><th class="nm">選手</th><th>打数</th><th>安打</th><th>本塁打</th><th>盗塁</th><th>打率</th><th>四球</th><th>得点</th></tr></thead><tbody>${rows.map(b=>`<tr><td class="nm">${esc(b.player)}</td><td>${numCell(b.ab)}</td><td>${numCell(b.hits)}</td>${hrCell(b.hr)}${hrCell(b.sb)}<td class="avg">${fmtAvg(b.hits,b.ab)}</td><td>${numCell(b.bb)}</td><td>${numCell(b.runs)}</td></tr>`).join('')}</tbody><tfoot><tr><td class="nm">合計</td><td>${tot.ab}</td><td>${tot.hits}</td>${hrCell(tot.hr)}${hrCell(tot.sb)}<td class="avg">${fmtAvg(tot.hits,tot.ab)}</td><td>${tot.bb}</td><td>${tot.runs}</td></tr></tfoot></table>${tot.hr>0?`<p class="note" style="margin-top:8px">本塁打は安打にも含まれています。</p>`:''}</div>`;
+  return `<div class="card stat-card"><h3>野手成績</h3>${info.combined?`<p class="combined-note">この日の野手成績は、同日2試合分を試合ごとに分けられなかったため、2試合分をまとめて表示しています。</p>`:''}<div class="stat-table-wrap"><table class="stat-table bat"><thead><tr><th class="nm">選手</th><th>打数</th><th>安打</th><th>本塁打</th><th>盗塁</th><th>打率</th><th>OPS</th><th>四球</th><th>得点</th><th>打点</th><th>犠打</th><th>犠飛</th></tr></thead><tbody>${rows.map(b=>`<tr><td class="nm">${esc(b.player)}</td><td>${numCell(b.ab)}</td><td>${numCell(b.hits)}</td>${hrCell(b.hr)}${hrCell(b.sb)}<td class="avg">${fmtAvg(b.hits,b.ab)}</td><td class="avg">${fmtOPS(b)}</td><td>${numCell(b.bb)}</td><td>${numCell(b.runs)}</td><td>${b.rbi||0}</td><td>${b.sh||0}</td><td>${b.sf||0}</td></tr>`).join('')}</tbody><tfoot><tr><td class="nm">合計</td><td>${tot.ab}</td><td>${tot.hits}</td>${hrCell(tot.hr)}${hrCell(tot.sb)}<td class="avg">${fmtAvg(tot.hits,tot.ab)}</td><td class="avg">${fmtOPS(tot)}</td><td>${tot.bb}</td><td>${tot.runs}</td><td>${tot.rbi}</td><td>${tot.sh}</td><td>${tot.sf}</td></tr></tfoot></table></div>${tot.hr>0?`<p class="note" style="margin-top:8px">本塁打は安打にも含まれています。</p>`:''}</div>`;
 }
 function pitchingTableHTML(info){
   if(!info||!info.rows.length)return `<div class="card stat-card"><h3>投手成績</h3><div class="empty"><b>この試合の投手成績はまだ入力されていません</b>スコアブックの記録がスプレッドシートに入力されると、ここに表示されます。</div></div>`;
