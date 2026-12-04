@@ -187,6 +187,27 @@ a{color:var(--navy2)}
   .cal-title{font-size:18px}
   .cal-navbtn{padding:8px 10px;font-size:12px}
 }
+/* match detail (personal stats) */
+#resultsMainView[hidden],#resultsDetailView[hidden]{display:none!important}
+.match-item{width:100%;text-align:left;color:var(--ink);align-items:center}
+.match-item:active{transform:scale(.99)}
+.match-arrow{flex:0 0 auto;color:var(--muted);font-size:22px;line-height:1;font-weight:700}
+.match-hint{font-size:11px;font-weight:700;color:var(--muted);margin-top:2px}
+.recent-btn{display:flex;gap:14px;width:100%;background:transparent;border:0;padding:0;text-align:left;color:var(--ink);align-items:center;cursor:pointer;min-height:44px}
+.recent-btn:active{opacity:.7}
+.detail-head-card{max-width:820px;margin-bottom:16px}
+.stat-card{max-width:820px;margin-bottom:16px;padding:16px}
+.stat-card h3{margin:0 0 10px}
+.combined-note{font-size:12px;color:var(--ink);background:var(--sky);border-radius:10px;padding:8px 10px;margin:0 0 10px;line-height:1.6}
+.stat-table{width:100%;border-collapse:collapse;font-size:13px}
+.stat-table th,.stat-table td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.stat-table th{font-size:11px;color:var(--muted);letter-spacing:.02em;border-bottom:2px solid var(--line)}
+.stat-table td.nm,.stat-table th.nm{text-align:left;font-weight:800;white-space:normal;min-width:52px}
+.stat-table td.avg{font-weight:800}
+.stat-table tfoot td{font-weight:900;border-top:2px solid var(--line);border-bottom:0;background:var(--sky)}
+.stat-table.pitch{font-size:12px}
+.stat-table.pitch th,.stat-table.pitch td{padding:7px 2px}
+.stat-table.pitch th{font-size:10.5px}
 .score{font-size:22px;font-weight:900;letter-spacing:.02em}
 .result-badge{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#fff;flex:0 0 42px}
 .win{background:var(--red)}.lose{background:#5b6b7a}.draw{background:var(--gold);color:#333}
@@ -297,20 +318,30 @@ html[data-hatch-size="small"] .widget p{font-size:11px;margin:2px 0}
 
     <!-- RESULTS -->
     <section class="section" id="sec-results">
-      <div class="sec-head"><div><h2>対戦成績</h2><p>試合ごとのスコアと勝敗です。通算成績と勝率はシートの内容から自動で集計されます。</p></div></div>
-      <div class="card results-summary">
-        <h3>通算成績</h3>
-        <div class="record-stats" aria-label="通算成績">
-          <div class="rstat"><b id="resW">–</b><span>勝</span></div>
-          <div class="rstat"><b id="resL">–</b><span>敗</span></div>
-          <div class="rstat"><b id="resD">–</b><span>分</span></div>
-          <div class="rstat"><b id="resGames">–</b><span>試合</span></div>
-          <div class="rstat"><b class="rate" id="resRate">–</b><span>勝率</span></div>
+      <div id="resultsMainView">
+        <div class="sec-head"><div><h2>対戦成績</h2><p>試合ごとのスコアと勝敗です。試合をタップすると、その試合の個人成績（野手・投手）の画面に切り替わります。通算成績と勝率はシートの内容から自動で集計されます。</p></div></div>
+        <div class="card results-summary">
+          <h3>通算成績</h3>
+          <div class="record-stats" aria-label="通算成績">
+            <div class="rstat"><b id="resW">–</b><span>勝</span></div>
+            <div class="rstat"><b id="resL">–</b><span>敗</span></div>
+            <div class="rstat"><b id="resD">–</b><span>分</span></div>
+            <div class="rstat"><b id="resGames">–</b><span>試合</span></div>
+            <div class="rstat"><b class="rate" id="resRate">–</b><span>勝率</span></div>
+          </div>
+          <p class="note">勝率は引き分けを除いて計算しています（勝 ÷（勝＋敗））。</p>
         </div>
-        <p class="note">勝率は引き分けを除いて計算しています（勝 ÷（勝＋敗））。</p>
+        <div class="list" id="matchList"></div>
+        <div class="empty" id="matchEmpty" style="display:none;max-width:820px"><b>試合結果はまだ登録されていません</b>対戦成績はまだ入力されていません。管理者がスプレッドシートに入力すると、次に開いたときにここへ表示されます。</div>
       </div>
-      <div class="list" id="matchList"></div>
-      <div class="empty" id="matchEmpty" style="display:none;max-width:820px"><b>試合結果はまだ登録されていません</b>対戦成績はまだ入力されていません。管理者がスプレッドシートに入力すると、次に開いたときにここへ表示されます。</div>
+
+      <div id="resultsDetailView" hidden>
+        <button type="button" class="cal-backbtn" id="matchBackBtn" aria-label="対戦成績の一覧に戻る">‹ 戻る</button>
+        <div class="cal-detail-view-head"><h2>試合の個人成績</h2><p>タップした試合の野手成績と投手成績です。「戻る」を押すと対戦成績の一覧に戻ります。</p></div>
+        <div id="matchDetail" aria-live="polite">
+          <div class="empty"><b>試合を選んでください</b>対戦成績の一覧で試合をタップすると、その試合の個人成績がここに表示されます。</div>
+        </div>
+      </div>
 
     </section>
 
@@ -336,7 +367,7 @@ html[data-hatch-size="small"] .widget p{font-size:11px;margin:2px 0}
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const SHEET_ID='15NjbG9nS0HZrUCxudqIF04w0J8MUpnesSwvyubx_6IY';
-let schedules=[], matches=[], notices=[], loadFailed=false;
+let schedules=[], matches=[], notices=[], batters=[], pitchers=[], loadFailed=false, personalFailed=false, selectedMatchIdx=null;
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function pad(n){return String(n).padStart(2,'0')}
@@ -354,8 +385,23 @@ function openScheduleDetail(){
   const nav=document.querySelector('.tabnav');
   if(nav)window.scrollTo({top:nav.offsetTop,behavior:'smooth'});
 }
+function closeResultsDetail(){
+  const main=$('#resultsMainView'),detail=$('#resultsDetailView');
+  if(main)main.hidden=false;
+  if(detail)detail.hidden=true;
+}
+function openMatchDetail(idx){
+  selectedMatchIdx=idx;
+  renderMatchDetail();
+  const main=$('#resultsMainView'),detail=$('#resultsDetailView');
+  if(main)main.hidden=true;
+  if(detail)detail.hidden=false;
+  const nav=document.querySelector('.tabnav');
+  if(nav)window.scrollTo({top:nav.offsetTop,behavior:'smooth'});
+}
 function activateTab(name){
   if(name!=='schedule')closeScheduleDetail();
+  if(name!=='results')closeResultsDetail();
   $$('.tabbtn').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));
   $$('.section').forEach(s=>s.classList.remove('active'));
   const sec=$('#sec-'+name);if(sec)sec.classList.add('active');
@@ -448,6 +494,148 @@ function parseMatches(table){
     resultText:cellText(cells[5]).trim(),
     memo:cellText(cells[6]).trim()
   })).filter(m=>m.date||m.opponent);
+}
+function parseBatters(table){
+  if(!table)return[];
+  let rows=tableRows(table);
+  if(rows.length&&isHeaderRow(rows[0]))rows=rows.slice(1);
+  return rows.map(cells=>({
+    date:parseDateCell(cells[0]),
+    opponent:cellText(cells[1]).trim(),
+    player:cellText(cells[2]).trim(),
+    ab:cellNum(cells[3]),
+    hits:cellNum(cells[4]),
+    bb:cellNum(cells[5]),
+    runs:cellNum(cells[6])
+  })).filter(b=>b.player);
+}
+function parsePitchers(table){
+  if(!table)return[];
+  let rows=tableRows(table);
+  if(rows.length&&isHeaderRow(rows[0]))rows=rows.slice(1);
+  return rows.map(cells=>({
+    date:parseDateCell(cells[0]),
+    opponent:cellText(cells[1]).trim(),
+    pitcher:cellText(cells[2]).trim(),
+    ip:cellNum(cells[3]),
+    bf:cellNum(cells[4]),
+    hits:cellNum(cells[5]),
+    bb:cellNum(cells[6]),
+    so:cellNum(cells[7]),
+    runs:cellNum(cells[8]),
+    er:cellNum(cells[9]),
+    pitches:cellNum(cells[10])
+  })).filter(p=>p.pitcher);
+}
+/* 同日・同相手の複数試合（ダブルヘッダー）について、シートに並んだ個人成績の行を
+   試合ごとに振り分ける。振り分けの手がかりは「得点（投手は失点）の合計がその試合の
+   スコアと一致すること」。候補が複数ある場合は、同じ選手が1試合に2行現れる数が
+   少ない分け方を優先し、それも同じなら投球回・打者数・人数のバランスが取れた
+   分け方を選ぶ（1試合の投球回は通常7回前後に収まるため）。
+   投手は失点が空欄の行があるため、その場合は自責点で補って判定する。
+   きれいに分けられない場合は combined（合算表示）にフォールバックする。 */
+function partitionRows(rows,targets,valueOf,nameOf){
+  const n=rows.length,k=targets.length;
+  const prefix=[0];
+  rows.forEach(r=>prefix.push(prefix[prefix.length-1]+(valueOf(r)||0)));
+  function segDups(s,e){const seen={};let c=0;for(let i=s;i<e;i++){const nm=nameOf(rows[i]);if(seen[nm])c++;seen[nm]=1}return c}
+  function segSum(s,e,fn){let t=0;for(let i=s;i<e;i++)t+=fn(rows[i])||0;return t}
+  function balancePenalty(segs){
+    if(segs.length<2)return 0;
+    const ipAvg=segs.reduce((a,s)=>a+segSum(s[0],s[1],r=>r.ip),0)/segs.length;
+    const bfAvg=segs.reduce((a,s)=>a+segSum(s[0],s[1],r=>r.bf),0)/segs.length;
+    const lenAvg=segs.reduce((a,s)=>a+(s[1]-s[0]),0)/segs.length;
+    let p=0;
+    segs.forEach(s=>{
+      p+=Math.abs(segSum(s[0],s[1],r=>r.ip)-ipAvg)*1000;
+      p+=Math.abs(segSum(s[0],s[1],r=>r.bf)-bfAvg)*10;
+      p+=Math.abs((s[1]-s[0])-lenAvg);
+    });
+    return p;
+  }
+  function cmpKey(a,b){for(let i=0;i<Math.max(a.length,b.length);i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0}
+  let best=null;
+  function rec(ti,pos,segs,exact,inexact,dups){
+    if(ti===k){
+      if(pos!==n)return;
+      const key=[exact-inexact,-dups,-balancePenalty(segs)];
+      if(!best||cmpKey(key,best.key)>0)best={key:key,segs:segs.slice(),exact:exact,inexact:inexact};
+      return;
+    }
+    if(ti===k-1){
+      const sm=prefix[n]-prefix[pos];
+      const ex=exact+((n>pos&&sm===targets[ti])?1:0);
+      const ix=inexact+((n>pos&&sm!==targets[ti])?1:0);
+      rec(ti+1,n,segs.concat([[pos,n]]),ex,ix,dups+segDups(pos,n));
+      return;
+    }
+    rec(ti+1,pos,segs.concat([[pos,pos]]),exact,inexact,dups);
+    for(let end=pos+1;end<=n;end++){
+      const sm=prefix[end]-prefix[pos];
+      const ex=exact+(sm===targets[ti]?1:0);
+      const ix=inexact+(sm!==targets[ti]?1:0);
+      rec(ti+1,end,segs.concat([[pos,end]]),ex,ix,dups+segDups(pos,end));
+    }
+  }
+  rec(0,0,[],0,0,0);
+  return best;
+}
+let batterInfo={}, pitcherInfo={};
+function assignGroup(rowsList,groupMatches,targets,valueOf,nameOf,store){
+  if(!rowsList.length||!groupMatches.length)return;
+  if(groupMatches.length===1){store[groupMatches[0]._idx]={rows:rowsList,combined:false};return}
+  if(targets.some(t=>t==null)){groupMatches.forEach(m=>store[m._idx]={rows:rowsList,combined:true});return}
+  const best=partitionRows(rowsList,targets,valueOf,nameOf);
+  if(!best||best.inexact>0){groupMatches.forEach(m=>store[m._idx]={rows:rowsList,combined:true});return}
+  best.segs.forEach((sg,i)=>{store[groupMatches[i]._idx]={rows:rowsList.slice(sg[0],sg[1]),combined:false}});
+}
+function assignPersonal(){
+  batterInfo={};pitcherInfo={};
+  const mGroups={};
+  matches.forEach(m=>{const key=m.date+'|'+m.opponent;(mGroups[key]=mGroups[key]||[]).push(m)});
+  /* 野手：対戦相手の表記ゆれ・文字化け行は、その日に試合のある相手が1つだけならそちらへ寄せる */
+  const matchKeys={};matches.forEach(m=>matchKeys[m.date+'|'+m.opponent]=true);
+  const oppByDate={};matches.forEach(m=>{(oppByDate[m.date]=oppByDate[m.date]||new Set()).add(m.opponent)});
+  batters.forEach(b=>{
+    if(!matchKeys[b.date+'|'+b.opponent]){
+      const s=oppByDate[b.date];
+      if(s&&s.size===1)b.opponent=Array.from(s)[0];
+    }
+  });
+  const bGroups={};
+  batters.forEach(b=>{const key=b.date+'|'+b.opponent;(bGroups[key]=bGroups[key]||[]).push(b)});
+  Object.keys(bGroups).forEach(key=>{
+    const ms=mGroups[key];if(!ms)return;
+    assignGroup(bGroups[key],ms,ms.map(m=>m.scoreFor),r=>r.runs,r=>r.player,batterInfo);
+  });
+  /* 投手：日付が空欄の行が多いため、シートの並び順（相手ごとのブロック）から日付を推定する。
+     日付のあるブロックが先にその日を確定し、残った候補が1つだけならそれを採用する。 */
+  const blocks=[];
+  pitchers.forEach(p=>{
+    const last=blocks[blocks.length-1];
+    if(!last||last.opponent!==p.opponent)blocks.push({opponent:p.opponent,rows:[p]});
+    else last.rows.push(p);
+  });
+  blocks.forEach(bl=>{const ds=bl.rows.map(r=>r.date).filter(Boolean);bl.date=ds.length?ds[0]:''});
+  const claimed={};blocks.forEach(bl=>{if(bl.date)claimed[bl.opponent+'|'+bl.date]=true});
+  blocks.forEach(bl=>{
+    if(bl.date)return;
+    const candDates=Array.from(new Set(matches.filter(m=>m.opponent===bl.opponent&&!claimed[bl.opponent+'|'+m.date]).map(m=>m.date)));
+    if(candDates.length===1){bl.date=candDates[0];claimed[bl.opponent+'|'+bl.date]=true;return}
+    const tot=bl.rows.reduce((a,r)=>a+(r.runs!=null?r.runs:(r.er||0)),0);
+    const fit=candDates.filter(d=>matches.filter(m=>m.opponent===bl.opponent&&m.date===d).reduce((a,m)=>a+(m.scoreAgainst||0),0)===tot);
+    if(fit.length===1){bl.date=fit[0];claimed[bl.opponent+'|'+bl.date]=true}
+  });
+  const pGroups={};
+  blocks.forEach(bl=>{
+    if(!bl.date)return;
+    const key=bl.date+'|'+bl.opponent;
+    (pGroups[key]=pGroups[key]||[]).push.apply(pGroups[key],bl.rows);
+  });
+  Object.keys(pGroups).forEach(key=>{
+    const ms=mGroups[key];if(!ms)return;
+    assignGroup(pGroups[key],ms,ms.map(m=>m.scoreAgainst),r=>r.runs!=null?r.runs:(r.er||0),r=>r.pitcher,pitcherInfo);
+  });
 }
 function parseNotices(table){
   let rows=tableRows(table);
@@ -556,6 +744,12 @@ function calMove(delta){
     const nav=document.querySelector('.tabnav');
     if(nav)window.scrollTo({top:nav.offsetTop,behavior:'smooth'});
   });
+  const matchBackBtn=$('#matchBackBtn');
+  if(matchBackBtn)matchBackBtn.addEventListener('click',()=>{
+    closeResultsDetail();
+    const nav=document.querySelector('.tabnav');
+    if(nav)window.scrollTo({top:nav.offsetTop,behavior:'smooth'});
+  });
 })();
 
 /* ---- rendering ---- */
@@ -582,10 +776,15 @@ function renderSchedule(){
   else if(loadFailed){/* keep error box */}
   else{$('#nextBox').innerHTML=`<div class="next-date">次の予定は<br>まだ登録されていません</div><p class="meta">管理者がスプレッドシートに予定を入力すると、ここに一番近い予定が表示されます。</p>`;$('#wNext').textContent='次の予定は未登録です';}
 }
+function matchGroupInfo(m){
+  const grp=matches.filter(x=>x.date===m.date&&x.opponent===m.opponent);
+  return{ord:grp.indexOf(m)+1,total:grp.length};
+}
 function renderMatches(){
   const sorted=[...matches].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   $('#matchEmpty').style.display=(!loadFailed&&sorted.length===0)?'block':'none';
-  $('#matchList').innerHTML=sorted.map(m=>{const r=resultOf(m);const d=fmtDate(m.date);const sc=(m.scoreFor!=null&&m.scoreAgainst!=null)?`${m.scoreFor} − ${m.scoreAgainst}`:'スコア未入力';return `<div class="item"><div class="result-badge ${r}">${r==='win'?'勝':r==='lose'?'敗':'分'}</div><div class="item-main"><b>vs ${esc(m.opponent||'対戦相手未入力')}</b>${m.comp?` <span class="pill gray">${esc(m.comp)}</span>`:''}<div class="score">${sc}</div><div class="meta">${d.full}${m.memo?' ／ '+esc(m.memo):''}</div></div></div>`}).join('');
+  $('#matchList').innerHTML=sorted.map(m=>{const r=resultOf(m);const d=fmtDate(m.date);const sc=(m.scoreFor!=null&&m.scoreAgainst!=null)?`${m.scoreFor} − ${m.scoreAgainst}`:'スコア未入力';const gi=matchGroupInfo(m);return `<button type="button" class="item match-item" data-match-idx="${m._idx}" aria-label="${d.full} vs ${esc(m.opponent||'')}の個人成績を見る"><div class="result-badge ${r}">${r==='win'?'勝':r==='lose'?'敗':'分'}</div><div class="item-main"><b>vs ${esc(m.opponent||'対戦相手未入力')}</b>${m.comp?` <span class="pill gray">${esc(m.comp)}</span>`:''}${gi.total>1?` <span class="pill blue">第${gi.ord}試合</span>`:''}<div class="score">${sc}</div><div class="meta">${d.full}${m.memo?' ／ '+esc(m.memo):''}</div><div class="match-hint">タップで個人成績を見る</div></div><span class="match-arrow" aria-hidden="true">›</span></button>`}).join('');
+  $('#matchList').querySelectorAll('[data-match-idx]').forEach(el=>el.addEventListener('click',()=>openMatchDetail(Number(el.dataset.matchIdx))));
   const w=matches.filter(m=>resultOf(m)==='win').length,l=matches.filter(m=>resultOf(m)==='lose').length,dr=matches.filter(m=>resultOf(m)==='draw').length;
   const decided=w+l;
   const rateText=decided>0?(w/decided).toFixed(3).replace(/^0\./,'.'):'–';
@@ -594,8 +793,47 @@ function renderMatches(){
   if(rw)rw.textContent=w;if(rl)rl.textContent=l;if(rd)rd.textContent=dr;if(rg)rg.textContent=matches.length;if(rr)rr.textContent=rateText;
   $('#wRecord').textContent=decided>0?`通算 ${w}勝 ${l}敗 ${dr}分 勝率 ${rateText}`:`通算 ${w}勝 ${l}敗 ${dr}分`;
   const last=sorted[0];
-  if(last){const r=resultOf(last);const sc=(last.scoreFor!=null&&last.scoreAgainst!=null)?`${last.scoreFor} − ${last.scoreAgainst}`:'スコア未入力';$('#recentBox').innerHTML=`<div class="item" style="border:0;padding:0"><div class="result-badge ${r}">${r==='win'?'勝':r==='lose'?'敗':'分'}</div><div class="item-main"><b>vs ${esc(last.opponent||'対戦相手未入力')}</b><div class="score">${sc}</div><div class="meta">${fmtDate(last.date).full}${last.comp?' ／ '+esc(last.comp):''}</div></div></div>`;}
+  if(last){const r=resultOf(last);const sc=(last.scoreFor!=null&&last.scoreAgainst!=null)?`${last.scoreFor} − ${last.scoreAgainst}`:'スコア未入力';$('#recentBox').innerHTML=`<button type="button" class="recent-btn" data-recent-idx="${last._idx}" aria-label="直近の試合 vs ${esc(last.opponent||'')}の個人成績を見る"><div class="result-badge ${r}">${r==='win'?'勝':r==='lose'?'敗':'分'}</div><div class="item-main"><b>vs ${esc(last.opponent||'対戦相手未入力')}</b><div class="score">${sc}</div><div class="meta">${fmtDate(last.date).full}${last.comp?' ／ '+esc(last.comp):''}</div><div class="match-hint">タップで個人成績を見る</div></div><span class="match-arrow" aria-hidden="true">›</span></button>`;const rb=$('#recentBox').querySelector('[data-recent-idx]');if(rb)rb.addEventListener('click',()=>{activateTab('results');openMatchDetail(Number(rb.dataset.recentIdx))});}
   else if(!loadFailed){$('#recentBox').innerHTML=`<div class="empty"><b>まだ試合結果がありません</b>管理者がスプレッドシートに結果を入力すると、ここに表示されます。</div>`;}
+}
+/* ---- match detail (personal stats) ---- */
+function numCell(v){return v==null?'–':String(v)}
+function fmtAvg(h,ab){
+  if(h==null||ab==null||ab===0)return'–';
+  const v=h/ab;
+  return v>=1?v.toFixed(3):v.toFixed(3).replace(/^0/,'');
+}
+function battingTableHTML(info){
+  if(!info||!info.rows.length)return `<div class="card stat-card"><h3>野手成績</h3><div class="empty"><b>この試合の野手成績はまだ入力されていません</b>スコアブックの記録がスプレッドシートに入力されると、ここに表示されます。</div></div>`;
+  const rows=info.rows;
+  const tot={ab:0,hits:0,bb:0,runs:0};
+  rows.forEach(b=>{tot.ab+=b.ab||0;tot.hits+=b.hits||0;tot.bb+=b.bb||0;tot.runs+=b.runs||0});
+  return `<div class="card stat-card"><h3>野手成績</h3>${info.combined?`<p class="combined-note">この日の野手成績は、同日2試合分を試合ごとに分けられなかったため、2試合分をまとめて表示しています。</p>`:''}<table class="stat-table"><thead><tr><th class="nm">選手</th><th>打数</th><th>安打</th><th>打率</th><th>四球</th><th>得点</th></tr></thead><tbody>${rows.map(b=>`<tr><td class="nm">${esc(b.player)}</td><td>${numCell(b.ab)}</td><td>${numCell(b.hits)}</td><td class="avg">${fmtAvg(b.hits,b.ab)}</td><td>${numCell(b.bb)}</td><td>${numCell(b.runs)}</td></tr>`).join('')}</tbody><tfoot><tr><td class="nm">合計</td><td>${tot.ab}</td><td>${tot.hits}</td><td class="avg">${fmtAvg(tot.hits,tot.ab)}</td><td>${tot.bb}</td><td>${tot.runs}</td></tr></tfoot></table></div>`;
+}
+function pitchingTableHTML(info){
+  if(!info||!info.rows.length)return `<div class="card stat-card"><h3>投手成績</h3><div class="empty"><b>この試合の投手成績はまだ入力されていません</b>スコアブックの記録がスプレッドシートに入力されると、ここに表示されます。</div></div>`;
+  const rows=info.rows;
+  return `<div class="card stat-card"><h3>投手成績</h3>${info.combined?`<p class="combined-note">この日の投手成績は、同日2試合分を試合ごとに分けられなかったため、2試合分をまとめて表示しています。</p>`:''}<table class="stat-table pitch"><thead><tr><th class="nm">投手</th><th>投球回</th><th>打者</th><th>被安打</th><th>四死球</th><th>三振</th><th>失点</th><th>自責点</th></tr></thead><tbody>${rows.map(p=>`<tr><td class="nm">${esc(p.pitcher)}</td><td>${numCell(p.ip)}</td><td>${numCell(p.bf)}</td><td>${numCell(p.hits)}</td><td>${numCell(p.bb)}</td><td>${numCell(p.so)}</td><td>${numCell(p.runs)}</td><td>${numCell(p.er)}</td></tr>`).join('')}</tbody></table><p class="note" style="margin-top:8px">「–」はシートで空欄の項目です。</p></div>`;
+}
+function renderMatchDetail(){
+  const box=$('#matchDetail');if(!box)return;
+  const m=matches.find(x=>x._idx===selectedMatchIdx);
+  if(!m){box.innerHTML=`<div class="empty"><b>試合が見つかりませんでした</b>「戻る」で一覧に戻って、もう一度選んでください。</div>`;return}
+  const r=resultOf(m);const d=fmtDate(m.date);const gi=matchGroupInfo(m);
+  const sc=(m.scoreFor!=null&&m.scoreAgainst!=null)?`${m.scoreFor} − ${m.scoreAgainst}`:'スコア未入力';
+  let html=`<div class="card detail-head-card"><div style="display:flex;gap:14px;align-items:flex-start"><div class="result-badge ${r}">${r==='win'?'勝':r==='lose'?'敗':'分'}</div><div class="item-main"><b style="font-size:17px">vs ${esc(m.opponent||'対戦相手未入力')}</b>${m.comp?` <span class="pill gray">${esc(m.comp)}</span>`:''}${gi.total>1?` <span class="pill blue">第${gi.ord}試合</span>`:''}<div class="score" style="font-size:28px">${sc}</div><div class="meta">${d.full}${m.memo?' ／ '+esc(m.memo):''}</div></div></div></div>`;
+  const bi=batterInfo[m._idx],pi=pitcherInfo[m._idx];
+  const hasB=!!(bi&&bi.rows.length),hasP=!!(pi&&pi.rows.length);
+  if(loadFailed){
+    html+=`<div class="empty" style="max-width:820px"><b>データを読み込めませんでした</b>通信状態を確認して、もう一度お試しください。</div>`;
+  } else if(!hasB&&!hasP){
+    html+=personalFailed
+      ?`<div class="empty" style="max-width:820px"><b>個人成績を読み込めませんでした</b>通信状態を確認して、「最新の情報に更新」ボタンからもう一度お試しください。</div>`
+      :`<div class="empty" style="max-width:820px"><b>この試合の個人成績はまだ入力されていません</b>スコアブックの個人成績がスプレッドシートに入力されると、次に開いたときにここへ表示されます。</div>`;
+  } else {
+    html+=battingTableHTML(bi)+pitchingTableHTML(pi);
+  }
+  box.innerHTML=html;
 }
 /* お知らせ本文の整形：セル内改行と段落間の空行を保持しつつ、読みやすく段落分けする。
    - 空行で段落を分ける（段落は <p>、段落内の改行は行として保持）
@@ -661,6 +899,7 @@ function renderError(){
   $('#recentBox').innerHTML=`<div class="empty"><b>データを読み込めませんでした</b>通信状態を確認して、もう一度お試しください。</div>`;
   const hnb=$('#homeNoticeBox');if(hnb)hnb.innerHTML=`<div class="empty"><b>データを読み込めませんでした</b>通信状態を確認して、もう一度お試しください。</div>`;
   $('#schedList').innerHTML='';$('#matchList').innerHTML='';const nl=$('#noticeList');if(nl)nl.innerHTML='';
+  closeResultsDetail();const md=$('#matchDetail');if(md)md.innerHTML=`<div class="empty"><b>データを読み込めませんでした</b>通信状態を確認して、もう一度お試しください。</div>`;
   const cg=$('#calGrid');if(cg)cg.innerHTML='';const ct=$('#calTitle');if(ct)ct.innerHTML='読み込めませんでした<small>カレンダー</small>';const cd=$('#calDetail');if(cd)cd.innerHTML=`<div class="empty"><b>データを読み込めませんでした</b>通信状態を確認して、もう一度お試しください。</div>`;
   $('#schedEmpty').style.display='none';$('#matchEmpty').style.display='none';const ne=$('#noticeEmpty');if(ne)ne.style.display='none';
   $('#wNext').textContent='データを読み込めませんでした';
@@ -671,9 +910,14 @@ async function loadData(manual){
   const st=$('#loadStatus'),btn=$('#refreshBtn');
   st.textContent='データを読み込んでいます…';st.classList.remove('err');btn.disabled=true;
   try{
-    const [st1,st2,st3]=await Promise.all([fetchSheet('スケジュール'),fetchSheet('対戦成績'),fetchSheet('お知らせ')]);
+    const [st1,st2,st3,st4,st5]=await Promise.all([fetchSheet('スケジュール'),fetchSheet('対戦成績'),fetchSheet('お知らせ'),fetchSheet('野手成績').catch(()=>null),fetchSheet('投手成績').catch(()=>null)]);
     schedules=parseSchedule(st1);matches=parseMatches(st2);notices=parseNotices(st3);loadFailed=false;
+    matches.forEach((m,i)=>m._idx=i);
+    personalFailed=!st4||!st5;
+    batters=parseBatters(st4);pitchers=parsePitchers(st5);
+    assignPersonal();
     renderSchedule();renderMatches();renderNotices();
+    if(selectedMatchIdx!=null&&matches[selectedMatchIdx])renderMatchDetail();
     const now=new Date();
     st.textContent='最終更新：'+now.getFullYear()+'/'+(now.getMonth()+1)+'/'+now.getDate()+' '+pad(now.getHours())+':'+pad(now.getMinutes());
     if(manual)toast('最新の情報に更新しました');
