@@ -152,7 +152,7 @@ a{color:var(--navy2)}
 .cal-weekdays span.sun{color:#d92c2c}
 .cal-weekdays span.sat{color:#2563eb}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.cal-cell{position:relative;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:12px;min-height:84px;padding:7px 7px 6px;display:flex;flex-direction:column;gap:3px;cursor:pointer;color:var(--ink);width:100%}
+.cal-cell{position:relative;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:12px;height:104px;overflow:hidden;padding:7px 7px 6px;display:flex;flex-direction:column;gap:3px;cursor:pointer;color:var(--ink);width:100%;min-width:0}
 .cal-cell:active{transform:scale(.98)}
 .cal-cell.other{opacity:.38;background:transparent}
 .cal-cell.sun .cal-dnum{color:#d92c2c}
@@ -162,7 +162,7 @@ a{color:var(--navy2)}
 @media(prefers-color-scheme:dark){.cal-cell.selected{border-color:#fff;box-shadow:0 0 0 1px #fff}}
 .cal-dnum{font-size:14px;font-weight:900;line-height:1;display:flex;align-items:center;gap:4px}
 .cal-todaytag{font-size:9px;font-weight:800;background:var(--gold);color:#3a2e00;border-radius:999px;padding:1px 5px;line-height:1.4;letter-spacing:.03em}
-.cal-ev{display:block;font-size:10.5px;font-weight:700;line-height:1.35;background:var(--navy);color:#fff;border-radius:6px;padding:2px 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-ev{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:10.5px;font-weight:700;line-height:1.35;background:var(--navy);color:#fff;border-radius:6px;padding:2px 5px;overflow:hidden;white-space:normal;word-break:break-word;overflow-wrap:anywhere}
 @media(prefers-color-scheme:dark){.cal-ev{background:#eaf2fb;color:#12263f}}
 .cal-more{font-size:10px;font-weight:800;color:var(--muted);line-height:1.2;padding-left:2px}
 .cal-hint{font-size:12px;color:var(--muted);margin:12px 0 0;text-align:center}
@@ -175,9 +175,9 @@ a{color:var(--navy2)}
   .cal-card{padding:12px 10px}
   .cal-grid{gap:4px}
   .cal-weekdays{gap:4px}
-  .cal-cell{min-height:72px;padding:6px 5px 5px;border-radius:10px}
+  .cal-cell{height:92px;padding:6px 5px 5px;border-radius:10px}
   .cal-dnum{font-size:13px}
-  .cal-ev{font-size:9.5px;padding:2px 4px;border-radius:5px}
+  .cal-ev{font-size:9.5px;padding:2px 4px;border-radius:5px;-webkit-line-clamp:2}
   .cal-title{font-size:18px}
   .cal-navbtn{padding:8px 10px;font-size:12px}
 }
