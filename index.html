@@ -166,7 +166,13 @@ a{color:var(--navy2)}
 @media(prefers-color-scheme:dark){.cal-ev{background:#eaf2fb;color:#12263f}}
 .cal-more{font-size:10px;font-weight:800;color:var(--muted);line-height:1.2;padding-left:2px}
 .cal-hint{font-size:12px;color:var(--muted);margin:12px 0 0;text-align:center}
+#scheduleMainView[hidden],#scheduleDetailView[hidden]{display:none!important}
+.cal-backbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 16px 10px 12px;font-weight:800;font-size:14px;min-height:44px;margin-bottom:16px;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+.cal-backbtn:active{transform:scale(.98)}
 .cal-detail{max-width:820px;margin-bottom:20px}
+.cal-detail-view-head{margin-bottom:14px}
+.cal-detail-view-head h2{font-size:22px;margin:0;line-height:1.2}
+.cal-detail-view-head p{margin:4px 0 0;color:var(--muted);font-size:13px}
 .cal-detail-head{font-size:16px;font-weight:900;margin:0 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .cal-detail-head .pill{font-size:11px}
 .cal-detail .list{max-width:none}
@@ -259,27 +265,33 @@ html[data-hatch-size="small"] .widget p{font-size:11px;margin:2px 0}
 
     <!-- SCHEDULE -->
     <section class="section" id="sec-schedule">
-      <div class="sec-head"><div><h2>スケジュール</h2><p>1か月のカレンダーです。予定のある日はマスの中にタイトルが入ります。日付をタップすると、その日の詳細がカレンダーの下に表示されます。内容はスプレッドシートと連動しています。</p></div></div>
+      <div id="scheduleMainView">
+        <div class="sec-head"><div><h2>スケジュール</h2><p>1か月のカレンダーです。予定のある日はマスの中にタイトルが入ります。日付をタップすると、その日の詳細だけの画面に切り替わります。内容はスプレッドシートと連動しています。</p></div></div>
 
-      <div class="card cal-card">
-        <div class="cal-head">
-          <button type="button" class="cal-navbtn" id="calPrev" aria-label="前月へ">‹ 前月</button>
-          <div class="cal-title" id="calTitle">読み込み中…<small>カレンダー</small></div>
-          <button type="button" class="cal-navbtn" id="calNext" aria-label="翌月へ">翌月 ›</button>
+        <div class="card cal-card">
+          <div class="cal-head">
+            <button type="button" class="cal-navbtn" id="calPrev" aria-label="前月へ">‹ 前月</button>
+            <div class="cal-title" id="calTitle">読み込み中…<small>カレンダー</small></div>
+            <button type="button" class="cal-navbtn" id="calNext" aria-label="翌月へ">翌月 ›</button>
+          </div>
+          <div style="text-align:center;margin-bottom:10px"><button type="button" class="cal-todaybtn" id="calToday">今月に戻る</button></div>
+          <div class="cal-weekdays" aria-hidden="true"><span class="sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="sat">土</span></div>
+          <div class="cal-grid" id="calGrid" role="grid" aria-label="月カレンダー"></div>
+          <p class="cal-hint">色の付いたタイトルがある日が予定のある日です。タップすると詳細画面が開きます。</p>
         </div>
-        <div style="text-align:center;margin-bottom:10px"><button type="button" class="cal-todaybtn" id="calToday">今月に戻る</button></div>
-        <div class="cal-weekdays" aria-hidden="true"><span class="sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="sat">土</span></div>
-        <div class="cal-grid" id="calGrid" role="grid" aria-label="月カレンダー"></div>
-        <p class="cal-hint">色の付いたタイトルがある日が予定のある日です。タップすると下に詳細が出ます。</p>
+
+        <h3 class="cal-list-head">今後の予定一覧</h3>
+        <div class="list" id="schedList"></div>
+        <div class="empty" id="schedEmpty" style="display:none;max-width:820px"><b>今後の予定はまだ登録されていません</b>今日以降の予定はまだ入力されていません。管理者がスプレッドシートに入力すると、次に開いたときにここへ表示されます。</div>
       </div>
 
-      <div class="cal-detail" id="calDetail" aria-live="polite">
-        <div class="empty"><b>日付を選んでください</b>カレンダーの日付をタップすると、その日の詳細がここに表示されます。</div>
+      <div id="scheduleDetailView" hidden>
+        <button type="button" class="cal-backbtn" id="calBackBtn" aria-label="カレンダーに戻る">‹ 戻る</button>
+        <div class="cal-detail-view-head"><h2>予定の詳細</h2><p>タップした日の予定です。「戻る」を押すとカレンダーに戻ります。</p></div>
+        <div class="cal-detail" id="calDetail" aria-live="polite">
+          <div class="empty"><b>日付を選んでください</b>カレンダーの日付をタップすると、その日の詳細がここに表示されます。</div>
+        </div>
       </div>
-
-      <h3 class="cal-list-head">今後の予定一覧</h3>
-      <div class="list" id="schedList"></div>
-      <div class="empty" id="schedEmpty" style="display:none;max-width:820px"><b>今後の予定はまだ登録されていません</b>今日以降の予定はまだ入力されていません。管理者がスプレッドシートに入力すると、次に開いたときにここへ表示されます。</div>
 
     </section>
 
@@ -330,7 +342,20 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;',
 function pad(n){return String(n).padStart(2,'0')}
 function fmtDate(iso){if(!iso)return{md:'',dow:'',full:''};const p=iso.split('-').map(Number);const dt=new Date(p[0],p[1]-1,p[2]);const dow='日月火水木金土'[dt.getDay()];return{md:p[1]+'/'+p[2], dow:dow, full:p[1]+'月'+p[2]+'日（'+dow+'）'}}
 /* tabs */
+function closeScheduleDetail(){
+  const main=$('#scheduleMainView'),detail=$('#scheduleDetailView');
+  if(main)main.hidden=false;
+  if(detail)detail.hidden=true;
+}
+function openScheduleDetail(){
+  const main=$('#scheduleMainView'),detail=$('#scheduleDetailView');
+  if(main)main.hidden=true;
+  if(detail)detail.hidden=false;
+  const nav=document.querySelector('.tabnav');
+  if(nav)window.scrollTo({top:nav.offsetTop,behavior:'smooth'});
+}
 function activateTab(name){
+  if(name!=='schedule')closeScheduleDetail();
   $$('.tabbtn').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));
   $$('.section').forEach(s=>s.classList.remove('active'));
   const sec=$('#sec-'+name);if(sec)sec.classList.add('active');
@@ -468,7 +493,7 @@ function renderCalDetail(){
     box.innerHTML=`<div class="empty"><b>データを読み込めませんでした</b>通信状態を確認して、もう一度お試しください。</div>`;return;
   }
   if(evs.length===0){
-    box.innerHTML=`<h3 class="cal-detail-head">${d.full}${isToday?' <span class="pill gold">今日</span>':''}</h3><div class="empty"><b>この日の予定はありません</b>タイトルが入っている日をタップすると、その日の詳細がここに表示されます。</div>`;return;
+    box.innerHTML=`<h3 class="cal-detail-head">${d.full}${isToday?' <span class="pill gold">今日</span>':''}</h3><div class="empty"><b>この日の予定はありません</b>「戻る」でカレンダーに戻って、別の日を選んでください。</div>`;return;
   }
   box.innerHTML=`<h3 class="cal-detail-head">${d.full}${isToday?' <span class="pill gold">今日</span>':''} <span class="pill blue">${evs.length}件</span></h3><div class="list">${evs.map(scheduleDetailHTML).join('')}</div>`;
 }
@@ -498,10 +523,10 @@ function renderCalendar(){
       const iso=btn.dataset.calDate;
       calSelectedIso=iso;
       const p=iso.split('-').map(Number);
-      /* 前月・翌月の日をタップしたら、その月へ移動する */
+      /* 前月・翌月の日をタップしたら、その月へ移動する（戻ったときにその月が表示される） */
       if(p[0]!==calYear||(p[1]-1)!==calMonth){calYear=p[0];calMonth=p[1]-1;}
       renderCalendar();
-      const det=$('#calDetail');if(det)det.scrollIntoView({behavior:'smooth',block:'nearest'});
+      openScheduleDetail();
     });
   });
   renderCalDetail();
@@ -520,11 +545,16 @@ function calMove(delta){
   renderCalendar();
 }
 (function(){
-  const prev=$('#calPrev'),next=$('#calNext'),todayBtn=$('#calToday');
+  const prev=$('#calPrev'),next=$('#calNext'),todayBtn=$('#calToday'),backBtn=$('#calBackBtn');
   if(prev)prev.addEventListener('click',()=>calMove(-1));
   if(next)next.addEventListener('click',()=>calMove(1));
   if(todayBtn)todayBtn.addEventListener('click',()=>{
     const n=new Date();calYear=n.getFullYear();calMonth=n.getMonth();calSelectedIso=isoOf(calYear,calMonth,n.getDate());renderCalendar();
+  });
+  if(backBtn)backBtn.addEventListener('click',()=>{
+    closeScheduleDetail();
+    const nav=document.querySelector('.tabnav');
+    if(nav)window.scrollTo({top:nav.offsetTop,behavior:'smooth'});
   });
 })();
 
