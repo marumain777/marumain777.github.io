@@ -1440,11 +1440,17 @@ function renderRanking(){
   html+=rankCardHTML('盗塁',rankTop(B.filter(x=>x.sb>0),x=>x.sb,'desc'),r=>num(r.item.sb));
   html+=rankCardHTML('得点',rankTop(B.filter(x=>x.runs>0),x=>x.runs,'desc'),r=>num(r.item.runs));
   html+='</div><h3 class="rank-cat">投手部門</h3><div class="rank-grid">';
-  /* 防御率ランキングだけ規定投球回を条件にする：規定投球回（目安）＝投手成績データに
-     含まれる試合数×0.5回。アウト数に換算して端数は切り上げる（例：25試合→12.5回→
+  /* 防御率ランキングだけ規定投球回を条件にする：規定投球回（目安）＝実際に投手成績の
+     行がある試合数×0.5回。試合数は pitcherInfo のエントリのうち rows が1件以上ある
+     ものだけを数え（行が空のエントリは試合数に入れない）、合算（combined）エントリは
+     2試合分として数える。アウト数に換算して端数は切り上げる（例：25試合→12.5回→
      38アウト＝12回2/3）。投手の通算投球回もアウト数に直して比較する。
      他のランキングは従来通り規定なしで全選手対象。 */
-  const pitGames=Object.keys(pitcherInfo).length;
+  const pitGames=Object.keys(pitcherInfo).reduce((n,k)=>{
+    const info=pitcherInfo[k];
+    if(!info||!info.rows||info.rows.length===0)return n;
+    return n+(info.combined?2:1);
+  },0);
   const reqOuts=Math.ceil(pitGames*0.5*3);
   const eraNote='※防御率ランキングは規定投球回（試合数×0.5＝'+fmtIP(reqOuts/3)+'回）以上の投手のみ対象です';
   html+=rankCardHTML('防御率',rankTop(P.filter(x=>x.ip>0&&Math.round(x.ip*3)>=reqOuts),x=>(x.er||0)*9/x.ip,'asc'),r=>((r.item.er||0)*9/r.item.ip).toFixed(2),eraNote);
