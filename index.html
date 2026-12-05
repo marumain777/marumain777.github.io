@@ -1423,11 +1423,22 @@ function applyRankLock(){
   if(btn)btn.disabled=locked;
   if(err&&locked)err.textContent=RANK_LOCK_MSG;
 }
-/* 上位5位まで。同点は同順位にし、5位以内に同点の選手が複数いれば全員並べる */
-function rankTop(items,valueOf,dir){
+/* 上位5位まで。同点は同順位にし、5位以内に同点の選手が複数いれば全員並べる。
+   tieOrder が渡された場合は、同点のときその名前順を優先する */
+function rankTop(items,valueOf,dir,tieOrder){
   const arr=items.slice().sort((a,b)=>{
     const va=Math.round(valueOf(a)*1000)/1000,vb=Math.round(valueOf(b)*1000)/1000;
-    return dir==='asc'?va-vb:vb-va;
+    const diff=dir==='asc'?va-vb:vb-va;
+    if(diff!==0)return diff;
+    if(tieOrder){
+      const ia=tieOrder.indexOf(a.name),ib=tieOrder.indexOf(b.name);
+      if(ia!==-1||ib!==-1){
+        if(ia===-1)return 1;
+        if(ib===-1)return -1;
+        return ia-ib;
+      }
+    }
+    return 0;
   });
   const out=[];let rank=0,prev=null;
   arr.forEach((it,i)=>{
@@ -1480,7 +1491,7 @@ function renderRanking(){
   const reqOuts=Math.ceil(pitGames*0.5*3);
   const eraNote='※防御率ランキングは規定投球回（試合数×0.5＝'+fmtIP(reqOuts/3)+'回）以上の投手のみ対象です';
   html+=rankCardHTML('防御率',rankTop(P.filter(x=>x.ip>0&&Math.round(x.ip*3)>=reqOuts),x=>(x.er||0)*9/x.ip,'asc'),r=>((r.item.er||0)*9/r.item.ip).toFixed(2),eraNote);
-  html+=rankCardHTML('勝利',rankTop(P.filter(x=>x.wins>0),x=>x.wins,'desc'),r=>num(r.item.wins));
+  html+=rankCardHTML('勝利',rankTop(P.filter(x=>x.wins>0),x=>x.wins,'desc',['丸山','西山']),r=>num(r.item.wins));
   html+=rankCardHTML('奪三振',rankTop(P.filter(x=>x.so>0),x=>x.so,'desc'),r=>num(r.item.so));
   html+=rankCardHTML('投球回',rankTop(P.filter(x=>x.ip>0),x=>x.ip,'desc'),r=>fmtIP(r.item.ip));
   html+=rankCardHTML('セーブ',rankTop(P.filter(x=>x.saves>0),x=>x.saves,'desc'),r=>num(r.item.saves));
