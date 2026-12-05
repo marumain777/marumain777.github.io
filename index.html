@@ -290,6 +290,7 @@ textarea.ride-input{min-height:64px;resize:vertical}
 .rank-lock-form input:focus{outline:2px solid var(--navy2);outline-offset:1px;border-color:var(--navy2)}
 .rank-lock-form button{flex:0 0 auto;border:0;border-radius:10px;padding:11px 22px;font-weight:900;background:var(--navy);color:#fff}
 @media(prefers-color-scheme:dark){.rank-lock-form button{background:#fff;color:#12263f}}
+.rank-lock-form input:disabled,.rank-lock-form button:disabled{opacity:.45;cursor:not-allowed}
 .rank-error{color:var(--red2);font-weight:700;font-size:13.5px;margin:12px 0 0;min-height:1.4em}
 .rank-error:empty{margin:0;min-height:0}
 .rank-cat{font-size:17px;font-weight:900;margin:22px 0 12px;max-width:820px}
@@ -1372,11 +1373,30 @@ function renderError(){
 
 /* ---- ranking（パスワードで保護） ----
    パスワードが合うまではランキングを表示しない。一度開いたら、その回の利用中
-   （セッション中）は再入力を求めない。アプリを開き直すと再びパスワードが必要になる。 */
+   （セッション中）は再入力を求めない。アプリを開き直すと再びパスワードが必要になる。
+   パスワードを3回間違えるとロックされ、アプリを開き直す（セッションが新しくなる）
+   まで入力できなくなる。失敗回数は sessionStorage に保持されるため、タブの切り替えや
+   ページ内の移動ではリセットされない。正しいパスワードで開けた場合はリセットされる。 */
 const RANK_PW='Kawagoe#41';
 const RANK_KEY='kawagoe41_rankingUnlocked';
+const RANK_FAIL_KEY='kawagoe41_rankingFails';
+const RANK_MAX_FAILS=3;
+const RANK_LOCK_MSG='パスワードを3回間違えたためロックされました。アプリを開き直してください';
 function rankUnlocked(){try{return sessionStorage.getItem(RANK_KEY)==='1'}catch(e){return false}}
 function rankUnlock(){try{sessionStorage.setItem(RANK_KEY,'1')}catch(e){}}
+function rankFails(){try{const n=parseInt(sessionStorage.getItem(RANK_FAIL_KEY)||'0',10);return isNaN(n)?0:n}catch(e){return 0}}
+function rankSetFails(n){try{sessionStorage.setItem(RANK_FAIL_KEY,String(n))}catch(e){}}
+function rankLocked(){return rankFails()>=RANK_MAX_FAILS}
+/* ロック中は入力欄とボタンを無効化し、ロックメッセージを表示する。
+   失敗回数は sessionStorage に保持されるため、タブ切り替えやページ内移動では解除されない。 */
+function applyRankLock(){
+  const form=$('#rankForm');if(!form)return;
+  const input=$('#rankPw'),err=$('#rankError'),btn=form.querySelector('button');
+  const locked=rankLocked();
+  if(input)input.disabled=locked;
+  if(btn)btn.disabled=locked;
+  if(err&&locked)err.textContent=RANK_LOCK_MSG;
+}
 /* 上位5位まで。同点は同順位にし、5位以内に同点の選手が複数いれば全員並べる */
 function rankTop(items,valueOf,dir){
   const arr=items.slice().sort((a,b)=>{
@@ -1400,7 +1420,7 @@ function renderRanking(){
   const unlocked=rankUnlocked();
   gate.style.display=unlocked?'none':'';
   body.hidden=!unlocked;
-  if(!unlocked)return;
+  if(!unlocked){applyRankLock();return;}
   if(loadFailed||personalFailed||(!batters.length&&!pitchers.length)){
     body.innerHTML=`<div class="empty" style="max-width:820px"><b>成績データを読み込めませんでした</b>通信状態を確認して、「最新の情報に更新」ボタンからもう一度お試しください。</div>`;
     return;
@@ -1432,13 +1452,20 @@ function renderRanking(){
   form.addEventListener('submit',ev=>{
     ev.preventDefault();
     const input=$('#rankPw'),err=$('#rankError');
+    if(rankLocked()){applyRankLock();return}
     if(input.value===RANK_PW){
+      rankSetFails(0);
       rankUnlock();
       input.value='';
       if(err)err.textContent='';
       renderRanking();
     }else{
-      if(err)err.textContent='パスワードが違います';
+      rankSetFails(rankFails()+1);
+      if(rankLocked()){
+        applyRankLock();
+      }else if(err){
+        err.textContent='パスワードが違います';
+      }
     }
   });
 })();
