@@ -451,10 +451,17 @@ html[data-hatch-size="small"] .widget p{font-size:11px;margin:2px 0}
           </select>
         </div>
         <div class="ride-field">
-          <span class="ride-label" id="rideToolLabel">道具車・当番車</span>
+          <span class="ride-label" id="rideToolLabel">道具車</span>
           <div class="ride-radios" role="radiogroup" aria-labelledby="rideToolLabel">
             <label class="ride-radio"><input type="radio" name="rideTool" value="⭕️（できます）"><span>⭕️（できます）</span></label>
             <label class="ride-radio"><input type="radio" name="rideTool" value="✖️（できません）" checked><span>✖️（できません）</span></label>
+          </div>
+        </div>
+        <div class="ride-field">
+          <span class="ride-label" id="rideDutyLabel">当番車</span>
+          <div class="ride-radios" role="radiogroup" aria-labelledby="rideDutyLabel">
+            <label class="ride-radio"><input type="radio" name="rideDuty" value="⭕️（できます）"><span>⭕️（できます）</span></label>
+            <label class="ride-radio"><input type="radio" name="rideDuty" value="✖️（できません）" checked><span>✖️（できません）</span></label>
           </div>
         </div>
         <div class="ride-field">
@@ -818,16 +825,21 @@ function parseRides(table){
   let rows=tableRows(table);
   /* 1行目はフォーム回答シートの見出し（A列=タイムスタンプ）なので除外する */
   if(rows.length&&(cellText(rows[0][0]).indexOf('タイムスタンプ')>=0||cellText(rows[0][1]).indexOf('日付')>=0||cellText(rows[0][2]).indexOf('名前')>=0))rows=rows.slice(1);
-  return rows.map(cells=>({
-    event:cellText(cells[1]).trim(),
-    player:cellText(cells[2]).trim(),
-    attend:cellText(cells[3]).trim(),
-    car:cellText(cells[4]).trim(),
-    seats:cellText(cells[5]).trim(),
-    toolCar:cellText(cells[6]).trim(),
-    memo:cellText(cells[7]).trim(),
-    id:cellText(cells[8]).trim()
-  })).filter(r=>r.player||r.event||r.attend||r.car);
+  return rows.map(cells=>{
+    const legacy=cellText(cells[6]).trim(); /* 旧統合列（道具車・当番車） */
+    const tool=cellText(cells[8]).trim(),duty=cellText(cells[9]).trim();
+    return {
+      event:cellText(cells[1]).trim(),
+      player:cellText(cells[2]).trim(),
+      attend:cellText(cells[3]).trim(),
+      car:cellText(cells[4]).trim(),
+      seats:cellText(cells[5]).trim(),
+      toolCar:tool||legacy,
+      dutyCar:duty||legacy,
+      memo:cellText(cells[7]).trim(),
+      id:cellText(cells[10]).trim()
+    };
+  }).filter(r=>r.player||r.event||r.attend||r.car);
 }
 function rideSeatCount(s){
   const t=normalizeNumStr(s);
@@ -867,10 +879,11 @@ function renderRides(){
     let seatsTotal=0;
     cars.forEach(r=>{const n=rideSeatCount(r.seats);if(n!=null)seatsTotal+=n});
     const toolCars=participants.filter(r=>rideIsCircle(r.toolCar));
-    const summary=`<p class="ride-summary">参加 ${participants.length}人 ／ 車 ${cars.length}台（あと${seatsTotal}人乗れます） ／ 道具車・当番車 ${toolCars.length}台</p>`;
+    const dutyCars=participants.filter(r=>rideIsCircle(r.dutyCar));
+    const summary=`<p class="ride-summary">参加 ${participants.length}人 ／ 車 ${cars.length}台（あと${seatsTotal}人乗れます） ／ 道具車 ${toolCars.length}台 ／ 当番車 ${dutyCars.length}台</p>`;
     const myIds=getRideIds();
     const delBtn=r=>(r.id&&myIds.indexOf(r.id)>=0)?` <span class="ride-del-wrap"><button type="button" class="ride-del-btn" data-ride-del="${esc(r.id)}">削除</button></span>`:'';
-    const participantBlock=participants.length?`<div class="ride-block"><h4>参加する（${participants.length}人）</h4>${participants.map(r=>{const n=rideSeatCount(r.seats);const carBadge=rideIsCircle(r.car)?` <span class="pill blue">車${n!=null?' '+n+'人まで':''}</span>`:'';const toolBadge=rideIsCircle(r.toolCar)?` <span class="pill ride-badge-tool">道具車・当番車</span>`:'';return `<div class="ride-entry"><div class="ride-name">${esc(r.player||'（名前未入力）')}${carBadge}${toolBadge}${delBtn(r)}</div>${r.memo?`<div class="ride-memo">${esc(r.memo)}</div>`:''}</div>`}).join('')}</div>`:'';
+    const participantBlock=participants.length?`<div class="ride-block"><h4>参加する（${participants.length}人）</h4>${participants.map(r=>{const n=rideSeatCount(r.seats);const carBadge=rideIsCircle(r.car)?` <span class="pill blue">車${n!=null?' '+n+'人まで':''}</span>`:'';const toolBadge=rideIsCircle(r.toolCar)?` <span class="pill ride-badge-tool">道具車</span>`:'';const dutyBadge=rideIsCircle(r.dutyCar)?` <span class="pill ride-badge-tool">当番車</span>`:'';return `<div class="ride-entry"><div class="ride-name">${esc(r.player||'（名前未入力）')}${carBadge}${toolBadge}${dutyBadge}${delBtn(r)}</div>${r.memo?`<div class="ride-memo">${esc(r.memo)}</div>`:''}</div>`}).join('')}</div>`:'';
     const absentBlock=absents.length?`<div class="ride-block"><h4>不参加（${absents.length}人）</h4>${absents.map(r=>`<div class="ride-entry absent"><div class="ride-name">${esc(r.player||'（名前未入力）')}${delBtn(r)}</div>${r.memo?`<div class="ride-memo">${esc(r.memo)}</div>`:''}</div>`).join('')}</div>`:'';
     return `<div class="card ride-group"><h3>${esc(g.label)}</h3>${summary}${participantBlock}${absentBlock}</div>`;
   }).join('');
@@ -936,7 +949,7 @@ async function deleteRide(id){
     }
     if(errEl)errEl.hidden=true;
     const checked=n=>{const el=form.querySelector('input[name="'+n+'"]:checked');return el?el.value:''};
-    const attend=checked('rideAttend'),car=checked('rideCar'),toolCar=checked('rideTool');
+    const attend=checked('rideAttend'),car=checked('rideCar'),toolCar=checked('rideTool'),dutyCar=checked('rideDuty');
     const carYes=car.indexOf('⭕')>=0;
     const id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
     const params=new URLSearchParams();
@@ -948,6 +961,7 @@ async function deleteRide(id){
     params.set('car',car);
     params.set('seats',carYes?seatsSel.value:'');
     params.set('toolCar',toolCar);
+    params.set('dutyCar',dutyCar);
     params.set('memo',memoEl.value.trim());
     btn.disabled=true;btn.textContent='送信しています…';
     if(statusEl)statusEl.textContent='';
