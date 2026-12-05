@@ -231,8 +231,36 @@ a{color:var(--navy2)}
 footer{margin-top:28px;color:var(--muted);font-size:12px;text-align:center}
 /* ride (配車) */
 .ride-desc{color:var(--muted);font-size:14px;margin:0 0 14px;max-width:820px}
-.ride-form-btn{display:flex;align-items:center;justify-content:center;width:100%;max-width:820px;padding:16px 18px;font-size:16px;font-weight:900;border-radius:14px;background:var(--red);color:#fff;text-decoration:none;margin-bottom:18px;box-shadow:0 4px 14px rgba(217,44,44,.25)}
-.ride-form-btn:active{transform:scale(.99)}
+.ride-form{max-width:820px;margin-bottom:10px}
+.ride-form h3{margin:0 0 14px;font-size:16px}
+.ride-field{margin-bottom:14px}
+.ride-field:last-of-type{margin-bottom:0}
+.ride-label{display:block;font-weight:800;font-size:14px;margin-bottom:6px}
+.ride-required{font-size:11px;font-weight:800;color:#fff;background:var(--red);border-radius:999px;padding:2px 7px;margin-left:4px;vertical-align:2px}
+.ride-input{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.ride-input:focus{outline:2px solid var(--navy2);outline-offset:1px;border-color:var(--navy2)}
+textarea.ride-input{min-height:64px;resize:vertical}
+.ride-radios{display:flex;gap:8px;flex-wrap:wrap}
+.ride-radio{flex:1 1 0;min-width:130px;position:relative}
+.ride-radio input{position:absolute;opacity:0;pointer-events:none}
+.ride-radio span{display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 8px;border:1.5px solid var(--line);border-radius:10px;font-weight:700;font-size:14px;text-align:center;cursor:pointer;background:var(--card);color:var(--ink)}
+.ride-radio input:checked+span{background:var(--navy);color:#fff;border-color:var(--navy)}
+@media(prefers-color-scheme:dark){.ride-radio input:checked+span{background:#fff;color:#12263f;border-color:#fff}}
+.ride-radio input:focus-visible+span{outline:2px solid var(--navy2);outline-offset:2px}
+.ride-seats-off{opacity:.45}
+.ride-error{color:var(--red2);font-size:13px;font-weight:700;margin:6px 0 0}
+.ride-submit{width:100%;padding:14px 18px;font-size:16px;font-weight:900;border:0;border-radius:12px;background:var(--red);color:#fff;box-shadow:0 4px 14px rgba(217,44,44,.25);margin-top:16px}
+.ride-submit:active{transform:scale(.99)}
+.ride-submit:disabled{opacity:.55;cursor:default;transform:none}
+.ride-status{margin:10px 0 0;font-size:14px;font-weight:800;color:var(--green);text-align:center;min-height:1.5em}
+.ride-admin{max-width:820px;margin:0 0 18px;font-size:12px;color:var(--muted)}
+.ride-del-btn{margin-left:auto;flex:0 0 auto;border:1px solid var(--line);background:transparent;color:var(--red2);border-radius:999px;padding:4px 14px;font-size:12px;font-weight:800;min-height:32px}
+.ride-del-btn:active{transform:scale(.97)}
+.ride-del-wrap{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ride-del-wrap .ride-del-btn{margin-left:0}
+.ride-del-ask{font-size:12.5px;font-weight:800;color:var(--red2)}
+.ride-del-yes{background:var(--red);color:#fff;border-color:var(--red)}
+.ride-entry.absent .ride-del-wrap{margin-left:auto}
 .ride-group{max-width:820px;margin-bottom:16px}
 .ride-group h3{margin:0 0 4px;font-size:17px}
 .ride-summary{margin:0 0 6px;font-weight:800;font-size:14px;color:var(--navy2)}
@@ -377,8 +405,66 @@ html[data-hatch-size="small"] .widget p{font-size:11px;margin:2px 0}
     <!-- RIDE -->
     <section class="section" id="sec-ride">
       <div class="sec-head"><div><h2>配車</h2></div></div>
-      <p class="ride-desc">練習・試合の参加と配車の希望はフォームから送ってください。回答すると、ここに表示されます。</p>
-      <a class="ride-form-btn" href="https://docs.google.com/forms/d/e/1FAIpQLSdfxGoLvHN4In_mUxc1BGvVj4_gALVfm5VFAdwGkDOYv923vQ/viewform" target="_blank" rel="noopener">配車希望フォームを開く</a>
+      <p class="ride-desc">練習・試合の参加と配車の希望は、この下のフォームから送ってください。自分が送った回答は、このスマホから削除できます。</p>
+      <form class="card ride-form" id="rideForm" novalidate>
+        <h3>配車の希望を送る</h3>
+        <div class="ride-field">
+          <label class="ride-label" for="rideEvent">日付・行事</label>
+          <select class="ride-input" id="rideEvent">
+            <option value="12/5（土）練習">12/5（土）練習</option>
+            <option value="12/6（日）練習">12/6（日）練習</option>
+            <option value="12/20（日）39期生卒団式">12/20（日）39期生卒団式</option>
+            <option value="12/27（日）グランド納め">12/27（日）グランド納め</option>
+            <option value="1/9（土）安全祈願・グランド開き">1/9（土）安全祈願・グランド開き</option>
+            <option value="その他">その他</option>
+          </select>
+        </div>
+        <div class="ride-field">
+          <label class="ride-label" for="ridePlayer">子供の名前<span class="ride-required">必須</span></label>
+          <input class="ride-input" id="ridePlayer" type="text" autocomplete="off" placeholder="例：川越 太郎">
+          <p class="ride-error" id="rideNameError" hidden>子供の名前を入力してください。</p>
+        </div>
+        <div class="ride-field">
+          <span class="ride-label" id="rideAttendLabel">参加</span>
+          <div class="ride-radios" role="radiogroup" aria-labelledby="rideAttendLabel">
+            <label class="ride-radio"><input type="radio" name="rideAttend" value="⭕️（参加）" checked><span>⭕️（参加）</span></label>
+            <label class="ride-radio"><input type="radio" name="rideAttend" value="✖️（不参加）"><span>✖️（不参加）</span></label>
+          </div>
+        </div>
+        <div class="ride-field">
+          <span class="ride-label" id="rideCarLabel">配車</span>
+          <div class="ride-radios" role="radiogroup" aria-labelledby="rideCarLabel">
+            <label class="ride-radio"><input type="radio" name="rideCar" value="⭕️（車を出せます）"><span>⭕️（車を出せます）</span></label>
+            <label class="ride-radio"><input type="radio" name="rideCar" value="✖️（出せません）" checked><span>✖️（出せません）</span></label>
+          </div>
+        </div>
+        <div class="ride-field" id="rideSeatsField">
+          <label class="ride-label" for="rideSeats">配車できる人数</label>
+          <select class="ride-input" id="rideSeats">
+            <option value="1人">1人</option>
+            <option value="2人">2人</option>
+            <option value="3人" selected>3人</option>
+            <option value="4人">4人</option>
+            <option value="5人">5人</option>
+            <option value="6人">6人</option>
+            <option value="7人以上">7人以上</option>
+          </select>
+        </div>
+        <div class="ride-field">
+          <span class="ride-label" id="rideToolLabel">道具車・当番車</span>
+          <div class="ride-radios" role="radiogroup" aria-labelledby="rideToolLabel">
+            <label class="ride-radio"><input type="radio" name="rideTool" value="⭕️（できます）"><span>⭕️（できます）</span></label>
+            <label class="ride-radio"><input type="radio" name="rideTool" value="✖️（できません）" checked><span>✖️（できません）</span></label>
+          </div>
+        </div>
+        <div class="ride-field">
+          <label class="ride-label" for="rideMemo">その他</label>
+          <textarea class="ride-input" id="rideMemo" placeholder="団員以外の乗車情報など（任意）"></textarea>
+        </div>
+        <button class="ride-submit" id="rideSubmit" type="submit">送信する</button>
+        <p class="ride-status" id="rideStatus" role="status" aria-live="polite"></p>
+      </form>
+      <p class="ride-admin"><a href="https://docs.google.com/spreadsheets/d/15NjbG9nS0HZrUCxudqIF04w0J8MUpnesSwvyubx_6IY/edit#gid=1850159761" target="_blank" rel="noopener">管理者用：回答シートを開く</a></p>
       <div id="rideList"></div>
       <div class="empty" id="rideEmpty" style="display:none;max-width:820px"><b>まだ回答は届いていません</b>フォームから回答を送ると、ここに表示されます。</div>
     </section>
@@ -739,7 +825,8 @@ function parseRides(table){
     car:cellText(cells[4]).trim(),
     seats:cellText(cells[5]).trim(),
     toolCar:cellText(cells[6]).trim(),
-    memo:cellText(cells[7]).trim()
+    memo:cellText(cells[7]).trim(),
+    id:cellText(cells[8]).trim()
   })).filter(r=>r.player||r.event||r.attend||r.car);
 }
 function rideSeatCount(s){
@@ -781,11 +868,100 @@ function renderRides(){
     cars.forEach(r=>{const n=rideSeatCount(r.seats);if(n!=null)seatsTotal+=n});
     const toolCars=participants.filter(r=>rideIsCircle(r.toolCar));
     const summary=`<p class="ride-summary">参加 ${participants.length}人 ／ 車 ${cars.length}台（あと${seatsTotal}人乗れます） ／ 道具車・当番車 ${toolCars.length}台</p>`;
-    const participantBlock=participants.length?`<div class="ride-block"><h4>参加する（${participants.length}人）</h4>${participants.map(r=>{const n=rideSeatCount(r.seats);const carBadge=rideIsCircle(r.car)?` <span class="pill blue">車${n!=null?' '+n+'人まで':''}</span>`:'';const toolBadge=rideIsCircle(r.toolCar)?` <span class="pill ride-badge-tool">道具車・当番車</span>`:'';return `<div class="ride-entry"><div class="ride-name">${esc(r.player||'（名前未入力）')}${carBadge}${toolBadge}</div>${r.memo?`<div class="ride-memo">${esc(r.memo)}</div>`:''}</div>`}).join('')}</div>`:'';
-    const absentBlock=absents.length?`<div class="ride-block"><h4>不参加（${absents.length}人）</h4>${absents.map(r=>`<div class="ride-entry absent"><div class="ride-name">${esc(r.player||'（名前未入力）')}</div>${r.memo?`<div class="ride-memo">${esc(r.memo)}</div>`:''}</div>`).join('')}</div>`:'';
+    const myIds=getRideIds();
+    const delBtn=r=>(r.id&&myIds.indexOf(r.id)>=0)?` <span class="ride-del-wrap"><button type="button" class="ride-del-btn" data-ride-del="${esc(r.id)}">削除</button></span>`:'';
+    const participantBlock=participants.length?`<div class="ride-block"><h4>参加する（${participants.length}人）</h4>${participants.map(r=>{const n=rideSeatCount(r.seats);const carBadge=rideIsCircle(r.car)?` <span class="pill blue">車${n!=null?' '+n+'人まで':''}</span>`:'';const toolBadge=rideIsCircle(r.toolCar)?` <span class="pill ride-badge-tool">道具車・当番車</span>`:'';return `<div class="ride-entry"><div class="ride-name">${esc(r.player||'（名前未入力）')}${carBadge}${toolBadge}${delBtn(r)}</div>${r.memo?`<div class="ride-memo">${esc(r.memo)}</div>`:''}</div>`}).join('')}</div>`:'';
+    const absentBlock=absents.length?`<div class="ride-block"><h4>不参加（${absents.length}人）</h4>${absents.map(r=>`<div class="ride-entry absent"><div class="ride-name">${esc(r.player||'（名前未入力）')}${delBtn(r)}</div>${r.memo?`<div class="ride-memo">${esc(r.memo)}</div>`:''}</div>`).join('')}</div>`:'';
     return `<div class="card ride-group"><h3>${esc(g.label)}</h3>${summary}${participantBlock}${absentBlock}</div>`;
   }).join('');
+  listEl.querySelectorAll('[data-ride-del]').forEach(btn=>btn.addEventListener('click',()=>askDeleteRide(btn)));
 }
+/* ---- 配車フォーム：アプリ内からシートへ送信・削除（Apps Script 経由） ---- */
+const RIDE_API_URL='https://script.google.com/macros/s/AKfycbwB9kAzIajxXeOPIFA3LRPcGKBfu9Mgv5qfYkYomJqspYjgBLvU_DxwYOsW9PcYqXVO/exec';
+const RIDE_IDS_KEY='kawagoe41_rideIds';
+function getRideIds(){
+  try{const v=JSON.parse(localStorage.getItem(RIDE_IDS_KEY)||'[]');return Array.isArray(v)?v:[]}
+  catch(e){return[]}
+}
+function saveRideIds(ids){
+  try{localStorage.setItem(RIDE_IDS_KEY,JSON.stringify(ids))}catch(e){}
+}
+async function reloadRides(){
+  try{
+    const t=await fetchSheet('配車希望');
+    rideFailed=false;rides=parseRides(t);renderRides();
+  }catch(e){/* 読み直しに失敗したら今の表示をそのまま残す */}
+}
+/* 削除の確認はページ内UIで行う（サンドボックス内ではブラウザ標準の確認ダイアログが使えないため）。
+   「削除」を押すと、その場が「この回答を削除しますか？」＋確定／キャンセルに切り替わる。 */
+function askDeleteRide(btn){
+  const wrap=btn.closest('.ride-del-wrap');
+  if(!wrap)return;
+  const id=btn.dataset.rideDel;
+  wrap.innerHTML=`<span class="ride-del-ask">この回答を削除しますか？</span><button type="button" class="ride-del-btn ride-del-yes" data-ride-del-yes="${esc(id)}">削除する</button><button type="button" class="ride-del-btn" data-ride-del-no>キャンセル</button>`;
+  const yes=wrap.querySelector('[data-ride-del-yes]');
+  const no=wrap.querySelector('[data-ride-del-no]');
+  if(yes)yes.addEventListener('click',()=>deleteRide(id));
+  if(no)no.addEventListener('click',()=>renderRides());
+}
+async function deleteRide(id){
+  if(!id)return;
+  const params=new URLSearchParams();
+  params.set('action','delete');
+  params.set('id',id);
+  try{await fetch(RIDE_API_URL,{method:'POST',mode:'no-cors',body:params})}catch(e){}
+  saveRideIds(getRideIds().filter(x=>x!==id));
+  toast('削除しました');
+  setTimeout(reloadRides,1500);
+}
+(function(){
+  const form=$('#rideForm');if(!form)return;
+  const seatsField=$('#rideSeatsField'),seatsSel=$('#rideSeats');
+  function syncSeats(){
+    const carYes=form.querySelector('input[name="rideCar"]:checked');
+    const on=!!(carYes&&carYes.value.indexOf('⭕')>=0);
+    if(seatsField)seatsField.classList.toggle('ride-seats-off',!on);
+    if(seatsSel)seatsSel.disabled=!on;
+  }
+  form.querySelectorAll('input[name="rideCar"]').forEach(r=>r.addEventListener('change',syncSeats));
+  syncSeats();
+  form.addEventListener('submit',async ev=>{
+    ev.preventDefault();
+    const nameEl=$('#ridePlayer'),memoEl=$('#rideMemo'),errEl=$('#rideNameError'),statusEl=$('#rideStatus'),btn=$('#rideSubmit');
+    const player=nameEl.value.trim();
+    if(!player){
+      if(errEl)errEl.hidden=false;
+      nameEl.focus();
+      return;
+    }
+    if(errEl)errEl.hidden=true;
+    const checked=n=>{const el=form.querySelector('input[name="'+n+'"]:checked');return el?el.value:''};
+    const attend=checked('rideAttend'),car=checked('rideCar'),toolCar=checked('rideTool');
+    const carYes=car.indexOf('⭕')>=0;
+    const id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+    const params=new URLSearchParams();
+    params.set('action','add');
+    params.set('id',id);
+    params.set('event',$('#rideEvent').value);
+    params.set('player',player);
+    params.set('attend',attend);
+    params.set('car',car);
+    params.set('seats',carYes?seatsSel.value:'');
+    params.set('toolCar',toolCar);
+    params.set('memo',memoEl.value.trim());
+    btn.disabled=true;btn.textContent='送信しています…';
+    if(statusEl)statusEl.textContent='';
+    try{await fetch(RIDE_API_URL,{method:'POST',mode:'no-cors',body:params})}catch(e){}
+    const ids=getRideIds();ids.push(id);saveRideIds(ids);
+    if(statusEl)statusEl.textContent='送信しました';
+    toast('送信しました');
+    nameEl.value='';memoEl.value='';
+    btn.disabled=false;btn.textContent='送信する';
+    setTimeout(reloadRides,1500);
+  });
+  const nameEl=$('#ridePlayer');
+  if(nameEl)nameEl.addEventListener('input',()=>{const errEl=$('#rideNameError');if(errEl&&nameEl.value.trim())errEl.hidden=true});
+})();
 function parseNotices(table){
   let rows=tableRows(table);
   if(rows.length&&isHeaderRow(rows[0]))rows=rows.slice(1);
