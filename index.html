@@ -555,6 +555,11 @@ html[data-hatch-size="small"] .widget p{font-size:11px;margin:2px 0}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const SHEET_ID='15NjbG9nS0HZrUCxudqIF04w0J8MUpnesSwvyubx_6IY';
 let schedules=[], matches=[], notices=[], batters=[], pitchers=[], rides=[], rideFailed=false, loadFailed=false, personalFailed=false, selectedMatchIdx=null;
+/* 表示から外す選手（シートのデータ自体は残す）。ダブルヘッダーの振り分け計算や
+   防御率の規定に使う試合数のカウントには全行を使うため、除外は表示と
+   ランキング集計の段階でのみ行う。 */
+const HIDDEN_PLAYERS=['岩井','今福'];
+function isHiddenPlayer(name){return HIDDEN_PLAYERS.indexOf(String(name||'').trim())>=0}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function pad(n){return String(n).padStart(2,'0')}
@@ -1241,7 +1246,8 @@ function fmtBAA(hits,bf,bb){
 }
 function battingTableHTML(info){
   if(!info||!info.rows.length)return `<div class="card stat-card"><h3>野手成績</h3><div class="empty"><b>この試合の野手成績はまだ入力されていません</b>スコアブックの記録がスプレッドシートに入力されると、ここに表示されます。</div></div>`;
-  const rows=info.rows;
+  const rows=info.rows.filter(b=>!isHiddenPlayer(b.player));
+  if(!rows.length)return `<div class="card stat-card"><h3>野手成績</h3><div class="empty"><b>この試合の野手成績はまだ入力されていません</b>スコアブックの記録がスプレッドシートに入力されると、ここに表示されます。</div></div>`;
   const tot={ab:0,hits:0,bb:0,runs:0,hr:0,sb:0,sh:0,sf:0,rbi:0,dbl:0,tpl:0};
   rows.forEach(b=>{tot.ab+=b.ab||0;tot.hits+=b.hits||0;tot.bb+=b.bb||0;tot.runs+=b.runs||0;tot.hr+=b.hr||0;tot.sb+=b.sb||0;tot.sh+=b.sh||0;tot.sf+=b.sf||0;tot.rbi+=b.rbi||0;tot.dbl+=b.dbl||0;tot.tpl+=b.tpl||0});
   function hrCell(v){const n=v||0;return `<td class="hr${n>0?' has':''}">${n}</td>`}
@@ -1249,7 +1255,8 @@ function battingTableHTML(info){
 }
 function pitchingTableHTML(info){
   if(!info||!info.rows.length)return `<div class="card stat-card"><h3>投手成績</h3><div class="empty"><b>この試合の投手成績はまだ入力されていません</b>スコアブックの記録がスプレッドシートに入力されると、ここに表示されます。</div></div>`;
-  const rows=info.rows;
+  const rows=info.rows.filter(p=>!isHiddenPlayer(p.pitcher));
+  if(!rows.length)return `<div class="card stat-card"><h3>投手成績</h3><div class="empty"><b>この試合の投手成績はまだ入力されていません</b>スコアブックの記録がスプレッドシートに入力されると、ここに表示されます。</div></div>`;
   const tot={ip:0,bf:0,hits:0,bb:0,so:0,runs:0,er:0,pitches:0};
   let hasPitches=false;
   rows.forEach(p=>{tot.ip+=p.ip||0;tot.bf+=p.bf||0;tot.hits+=p.hits||0;tot.bb+=p.bb||0;tot.so+=p.so||0;tot.runs+=p.runs||0;tot.er+=p.er||0;if(p.pitches!=null){tot.pitches+=p.pitches;hasPitches=true}});
@@ -1278,9 +1285,9 @@ function renderMatchDetail(){
   const bi=batterInfo[m._idx],pi=pitcherInfo[m._idx];
   let decLine='';
   if(pi&&pi.rows.length&&!pi.combined){
-    const wP=pi.rows.find(p=>(p.decision||'').indexOf('勝')===0);
-    const lP=pi.rows.find(p=>/^(負|敗)/.test(p.decision||''));
-    const sP=pi.rows.find(p=>(p.decision||'').indexOf('セーブ')===0);
+    const wP=pi.rows.find(p=>!isHiddenPlayer(p.pitcher)&&(p.decision||'').indexOf('勝')===0);
+    const lP=pi.rows.find(p=>!isHiddenPlayer(p.pitcher)&&/^(負|敗)/.test(p.decision||''));
+    const sP=pi.rows.find(p=>!isHiddenPlayer(p.pitcher)&&(p.decision||'').indexOf('セーブ')===0);
     const parts=[];
     if(wP)parts.push('勝ち投手：'+esc(wP.pitcher));
     if(lP)parts.push('負け投手：'+esc(lP.pitcher));
@@ -1428,8 +1435,8 @@ function renderRanking(){
   }
   /* 選手ごとに全試合分を合算（条件を付けるのは防御率ランキングの規定投球回のみ） */
   const bat={},pit={};
-  batters.forEach(b=>{const t=bat[b.player]||(bat[b.player]={name:b.player,ab:0,hits:0,runs:0,hr:0,sb:0,rbi:0});t.ab+=b.ab||0;t.hits+=b.hits||0;t.runs+=b.runs||0;t.hr+=b.hr||0;t.sb+=b.sb||0;t.rbi+=b.rbi||0});
-  pitchers.forEach(p=>{const t=pit[p.pitcher]||(pit[p.pitcher]={name:p.pitcher,ip:0,er:0,so:0,wins:0,saves:0});t.ip+=p.ip||0;t.er+=p.er||0;t.so+=p.so||0;const d=p.decision||'';if(d.indexOf('勝')===0)t.wins++;if(d.indexOf('セーブ')===0)t.saves++});
+  batters.forEach(b=>{if(isHiddenPlayer(b.player))return;const t=bat[b.player]||(bat[b.player]={name:b.player,ab:0,hits:0,runs:0,hr:0,sb:0,rbi:0});t.ab+=b.ab||0;t.hits+=b.hits||0;t.runs+=b.runs||0;t.hr+=b.hr||0;t.sb+=b.sb||0;t.rbi+=b.rbi||0});
+  pitchers.forEach(p=>{if(isHiddenPlayer(p.pitcher))return;const t=pit[p.pitcher]||(pit[p.pitcher]={name:p.pitcher,ip:0,er:0,so:0,wins:0,saves:0});t.ip+=p.ip||0;t.er+=p.er||0;t.so+=p.so||0;const d=p.decision||'';if(d.indexOf('勝')===0)t.wins++;if(d.indexOf('セーブ')===0)t.saves++});
   const B=Object.values(bat),P=Object.values(pit);
   const num=v=>String(v);
   let html='<h3 class="rank-cat">打撃部門</h3><div class="rank-grid">';
