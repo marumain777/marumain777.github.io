@@ -280,6 +280,30 @@ textarea.ride-input{min-height:64px;resize:vertical}
 .ride-badge-tool{background:#fff4cc;color:#7a5b00}
 .ride-badge-parent{background:#e8f5ec;color:#177245}
 @media(prefers-color-scheme:dark){.ride-badge-parent{background:#173d28;color:#7fd8a4}}
+/* ranking */
+@media(max-width:480px){.tabnav-inner{gap:4px;padding:8px 8px}.tabbtn{font-size:12px;padding:10px 2px}}
+.rank-lock{max-width:520px;padding:28px 22px;text-align:center}
+.rank-lock h3{font-size:18px;margin:0 0 8px}
+.rank-lock p{color:var(--muted);font-size:13.5px;margin:0 0 18px}
+.rank-lock-form{display:flex;gap:8px}
+.rank-lock-form input{flex:1;min-width:0;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.rank-lock-form input:focus{outline:2px solid var(--navy2);outline-offset:1px;border-color:var(--navy2)}
+.rank-lock-form button{flex:0 0 auto;border:0;border-radius:10px;padding:11px 22px;font-weight:900;background:var(--navy);color:#fff}
+@media(prefers-color-scheme:dark){.rank-lock-form button{background:#fff;color:#12263f}}
+.rank-error{color:var(--red2);font-weight:700;font-size:13.5px;margin:12px 0 0;min-height:1.4em}
+.rank-error:empty{margin:0;min-height:0}
+.rank-cat{font-size:17px;font-weight:900;margin:22px 0 12px;max-width:820px}
+.rank-cat:first-child{margin-top:0}
+.rank-grid{display:grid;grid-template-columns:1fr;gap:16px;max-width:820px}
+@media(min-width:680px){.rank-grid{grid-template-columns:1fr 1fr}}
+.rank-card h3{margin:0 0 8px;font-size:15px}
+.rank-table{width:100%;border-collapse:collapse;font-size:14px}
+.rank-table td{padding:7px 4px;border-bottom:1px solid var(--line)}
+.rank-table tr:last-child td{border-bottom:0}
+.rank-table td.rk{width:44px;font-weight:900;color:var(--muted);white-space:nowrap}
+.rank-table tr.top1 td.rk{color:var(--red2)}
+.rank-table td.nm{font-weight:800}
+.rank-table td.val{text-align:right;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* widget */
 html[data-hatch-view="widget"] .app{display:none}
 .widget{display:none}
@@ -309,6 +333,7 @@ html[data-hatch-size="small"] .widget p{font-size:11px;margin:2px 0}
     <button class="tabbtn" data-tab="results">対戦成績</button>
     <button class="tabbtn" data-tab="ride">配車</button>
     <button class="tabbtn" data-tab="notices">お知らせ</button>
+    <button class="tabbtn" data-tab="ranking">ランキング</button>
   </div></nav>
 
   <main class="wrap">
@@ -497,6 +522,23 @@ html[data-hatch-size="small"] .widget p{font-size:11px;margin:2px 0}
 
     </section>
 
+    <!-- RANKING -->
+    <section class="section" id="sec-ranking">
+      <div class="sec-head"><div><h2>ランキング</h2><p>全試合の個人成績から集計した、シーズン通算のランキングです。</p></div></div>
+      <div id="rankGate">
+        <div class="card rank-lock">
+          <h3>🔒 パスワードが必要です</h3>
+          <p>ランキングを見るには、パスワードを入力してください。</p>
+          <form class="rank-lock-form" id="rankForm" novalidate>
+            <input type="password" id="rankPw" placeholder="パスワード" autocomplete="off" aria-label="パスワード">
+            <button type="submit">開く</button>
+          </form>
+          <p class="rank-error" id="rankError" role="alert"></p>
+        </div>
+      </div>
+      <div id="rankBody" hidden></div>
+    </section>
+
     <footer>川越ボーイズ 41期 父母専用アプリ ／ データは管理者がスプレッドシートで更新しています</footer>
   </main>
 </div>
@@ -549,6 +591,7 @@ function activateTab(name){
   $$('.tabbtn').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));
   $$('.section').forEach(s=>s.classList.remove('active'));
   const sec=$('#sec-'+name);if(sec)sec.classList.add('active');
+  if(name==='ranking')renderRanking();
   window.scrollTo({top:document.querySelector('.tabnav').offsetTop,behavior:'smooth'});
 }
 $$('.tabbtn').forEach(b=>b.addEventListener('click',()=>activateTab(b.dataset.tab)));
@@ -1323,8 +1366,82 @@ function renderError(){
   closeResultsDetail();const md=$('#matchDetail');if(md)md.innerHTML=`<div class="empty"><b>データを読み込めませんでした</b>通信状態を確認して、もう一度お試しください。</div>`;
   const cg=$('#calGrid');if(cg)cg.innerHTML='';const ct=$('#calTitle');if(ct)ct.innerHTML='読み込めませんでした<small>カレンダー</small>';const cd=$('#calDetail');if(cd)cd.innerHTML=`<div class="empty"><b>データを読み込めませんでした</b>通信状態を確認して、もう一度お試しください。</div>`;
   $('#schedEmpty').style.display='none';$('#matchEmpty').style.display='none';const ne=$('#noticeEmpty');if(ne)ne.style.display='none';
+  renderRanking();
   $('#wNext').textContent='データを読み込めませんでした';
 }
+
+/* ---- ranking（パスワードで保護） ----
+   パスワードが合うまではランキングを表示しない。一度開いたら、その回の利用中
+   （セッション中）は再入力を求めない。アプリを開き直すと再びパスワードが必要になる。 */
+const RANK_PW='Kawagoe#41';
+const RANK_KEY='kawagoe41_rankingUnlocked';
+function rankUnlocked(){try{return sessionStorage.getItem(RANK_KEY)==='1'}catch(e){return false}}
+function rankUnlock(){try{sessionStorage.setItem(RANK_KEY,'1')}catch(e){}}
+/* 上位5位まで。同点は同順位にし、5位以内に同点の選手が複数いれば全員並べる */
+function rankTop(items,valueOf,dir){
+  const arr=items.slice().sort((a,b)=>{
+    const va=Math.round(valueOf(a)*1000)/1000,vb=Math.round(valueOf(b)*1000)/1000;
+    return dir==='asc'?va-vb:vb-va;
+  });
+  const out=[];let rank=0,prev=null;
+  arr.forEach((it,i)=>{
+    const v=Math.round(valueOf(it)*1000)/1000;
+    if(prev===null||v!==prev){rank=i+1;prev=v}
+    if(rank<=5)out.push({rank:rank,item:it,value:v});
+  });
+  return out;
+}
+function rankCardHTML(title,rows,fmtVal){
+  if(!rows.length)return `<div class="card rank-card"><h3>${title}</h3><div class="empty"><b>まだ記録がありません</b>試合の記録が入力されると、ここに表示されます。</div></div>`;
+  return `<div class="card rank-card"><h3>${title}</h3><table class="rank-table"><tbody>${rows.map(r=>`<tr${r.rank===1?' class="top1"':''}><td class="rk">${r.rank}位</td><td class="nm">${esc(r.item.name)}</td><td class="val">${fmtVal(r)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function renderRanking(){
+  const gate=$('#rankGate'),body=$('#rankBody');if(!gate||!body)return;
+  const unlocked=rankUnlocked();
+  gate.style.display=unlocked?'none':'';
+  body.hidden=!unlocked;
+  if(!unlocked)return;
+  if(loadFailed||personalFailed||(!batters.length&&!pitchers.length)){
+    body.innerHTML=`<div class="empty" style="max-width:820px"><b>成績データを読み込めませんでした</b>通信状態を確認して、「最新の情報に更新」ボタンからもう一度お試しください。</div>`;
+    return;
+  }
+  /* 選手ごとに全試合分を合算（規定打席・規定投球回などの条件は付けない） */
+  const bat={},pit={};
+  batters.forEach(b=>{const t=bat[b.player]||(bat[b.player]={name:b.player,ab:0,hits:0,runs:0,hr:0,sb:0,rbi:0});t.ab+=b.ab||0;t.hits+=b.hits||0;t.runs+=b.runs||0;t.hr+=b.hr||0;t.sb+=b.sb||0;t.rbi+=b.rbi||0});
+  pitchers.forEach(p=>{const t=pit[p.pitcher]||(pit[p.pitcher]={name:p.pitcher,ip:0,er:0,so:0,wins:0,saves:0});t.ip+=p.ip||0;t.er+=p.er||0;t.so+=p.so||0;const d=p.decision||'';if(d.indexOf('勝')===0)t.wins++;if(d.indexOf('セーブ')===0)t.saves++});
+  const B=Object.values(bat),P=Object.values(pit);
+  const num=v=>String(v);
+  let html='<h3 class="rank-cat">打撃部門</h3><div class="rank-grid">';
+  html+=rankCardHTML('打率',rankTop(B.filter(x=>x.ab>0),x=>x.hits/x.ab,'desc'),r=>fmtAvg(r.item.hits,r.item.ab));
+  html+=rankCardHTML('安打',rankTop(B.filter(x=>x.hits>0),x=>x.hits,'desc'),r=>num(r.item.hits));
+  html+=rankCardHTML('打点',rankTop(B.filter(x=>x.rbi>0),x=>x.rbi,'desc'),r=>num(r.item.rbi));
+  html+=rankCardHTML('本塁打',rankTop(B.filter(x=>x.hr>0),x=>x.hr,'desc'),r=>num(r.item.hr));
+  html+=rankCardHTML('盗塁',rankTop(B.filter(x=>x.sb>0),x=>x.sb,'desc'),r=>num(r.item.sb));
+  html+=rankCardHTML('得点',rankTop(B.filter(x=>x.runs>0),x=>x.runs,'desc'),r=>num(r.item.runs));
+  html+='</div><h3 class="rank-cat">投手部門</h3><div class="rank-grid">';
+  html+=rankCardHTML('防御率',rankTop(P.filter(x=>x.ip>0),x=>(x.er||0)*9/x.ip,'asc'),r=>((r.item.er||0)*9/r.item.ip).toFixed(2));
+  html+=rankCardHTML('勝利',rankTop(P.filter(x=>x.wins>0),x=>x.wins,'desc'),r=>num(r.item.wins));
+  html+=rankCardHTML('奪三振',rankTop(P.filter(x=>x.so>0),x=>x.so,'desc'),r=>num(r.item.so));
+  html+=rankCardHTML('投球回',rankTop(P.filter(x=>x.ip>0),x=>x.ip,'desc'),r=>fmtIP(r.item.ip));
+  html+=rankCardHTML('セーブ',rankTop(P.filter(x=>x.saves>0),x=>x.saves,'desc'),r=>num(r.item.saves));
+  html+='</div>';
+  body.innerHTML=html;
+}
+(function(){
+  const form=$('#rankForm');if(!form)return;
+  form.addEventListener('submit',ev=>{
+    ev.preventDefault();
+    const input=$('#rankPw'),err=$('#rankError');
+    if(input.value===RANK_PW){
+      rankUnlock();
+      input.value='';
+      if(err)err.textContent='';
+      renderRanking();
+    }else{
+      if(err)err.textContent='パスワードが違います';
+    }
+  });
+})();
 
 /* ---- load ---- */
 async function loadData(manual){
@@ -1338,7 +1455,7 @@ async function loadData(manual){
     personalFailed=!st4||!st5;
     batters=parseBatters(st4);pitchers=parsePitchers(st5);
     assignPersonal();
-    renderSchedule();renderMatches();renderNotices();renderRides();
+    renderSchedule();renderMatches();renderNotices();renderRides();renderRanking();
     if(selectedMatchIdx!=null&&matches[selectedMatchIdx])renderMatchDetail();
     const now=new Date();
     st.textContent='最終更新：'+now.getFullYear()+'/'+(now.getMonth()+1)+'/'+now.getDate()+' '+pad(now.getHours())+':'+pad(now.getMinutes());
