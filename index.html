@@ -931,6 +931,41 @@ function rideSeatCount(s){
 }
 const RIDE_EVENT_ORDER=['12/5（土）練習','12/6（日）練習','12/20（日）39期生卒団式','12/27（日）グランド納め','1/9（土）安全祈願・グランド開き','その他'];
 function rideEventKey(s){return normalizeNumStr(s).replace(/\s+/g,'')}
+/* 行事ラベル（例「12/20（日）39期生卒団式」）から日付を取り出す。年は書かれていないため、
+   今日に一番近い年で解釈する（12月に見た「1/9」は翌年1月、など）。日付が読み取れない
+   ラベル（「その他」など）は null を返し、過去扱いしない。 */
+function rideEventDate(label){
+  const m=normalizeNumStr(label).match(/(\d{1,2})\/(\d{1,2})/);
+  if(!m)return null;
+  const mo=Number(m[1]),da=Number(m[2]);
+  if(mo<1||mo>12||da<1||da>31)return null;
+  const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  let best=null;
+  [today.getFullYear()-1,today.getFullYear(),today.getFullYear()+1].forEach(y=>{
+    const d=new Date(y,mo-1,da);
+    if(d.getMonth()!==mo-1||d.getDate()!==da)return;
+    if(!best||Math.abs(d-today)<Math.abs(best-today))best=d;
+  });
+  return best;
+}
+function rideEventIsPast(label){
+  const d=rideEventDate(label);
+  if(!d)return false;
+  const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  return d<today;
+}
+/* フォームの「日付・行事」プルダウンから、実施日が過ぎた選択肢を取り除く（当日は残す） */
+function filterRideEventOptions(){
+  const sel=$('#rideEvent');if(!sel)return;
+  let removedSelected=false;
+  [...sel.options].forEach(o=>{
+    if(rideEventIsPast(o.value||o.textContent)){
+      if(o.selected)removedSelected=true;
+      o.remove();
+    }
+  });
+  if(removedSelected&&sel.options.length)sel.selectedIndex=0;
+}
 function renderRides(){
   const listEl=$('#rideList'),emptyEl=$('#rideEmpty');
   if(!listEl)return;
@@ -939,23 +974,24 @@ function renderRides(){
     if(emptyEl)emptyEl.style.display='none';
     return;
   }
-  if(emptyEl)emptyEl.style.display=rides.length===0?'block':'none';
-  /* 「日付・行事」ごとにグループ化（登場順を保持） */
+  /* 「日付・行事」ごとにグループ化（登場順を保持）。実施日が過ぎた行事のグループは表示しない */
   const groups=[];const byKey={};
   rides.forEach(r=>{
     const key=rideEventKey(r.event)||'（未入力）';
     if(!byKey[key]){byKey[key]={label:r.event||'（未入力）',items:[]};groups.push(byKey[key])}
     byKey[key].items.push(r);
   });
+  const visibleGroups=groups.filter(g=>!rideEventIsPast(g.label));
+  if(emptyEl)emptyEl.style.display=visibleGroups.length===0?'block':'none';
   const orderIdx={};RIDE_EVENT_ORDER.forEach((v,i)=>orderIdx[rideEventKey(v)]=i);
-  groups.sort((a,b)=>{
+  visibleGroups.sort((a,b)=>{
     const ka=orderIdx[rideEventKey(a.label)],kb=orderIdx[rideEventKey(b.label)];
     if(ka!=null&&kb!=null)return ka-kb;
     if(ka!=null)return -1;
     if(kb!=null)return 1;
     return 0; /* それ以外は登場順（安定ソート） */
   });
-  listEl.innerHTML=groups.map(g=>{
+  listEl.innerHTML=visibleGroups.map(g=>{
     const participants=g.items.filter(r=>rideIsCircle(r.attend));
     const absents=g.items.filter(r=>rideIsCross(r.attend));
     const cars=participants.filter(r=>rideIsCircle(r.car));
@@ -1013,6 +1049,7 @@ async function deleteRide(id){
 }
 (function(){
   const form=$('#rideForm');if(!form)return;
+  filterRideEventOptions();
   const seatsField=$('#rideSeatsField'),seatsSel=$('#rideSeats');
   function syncSeats(){
     const carYes=form.querySelector('input[name="rideCar"]:checked');
