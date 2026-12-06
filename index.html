@@ -282,11 +282,11 @@ textarea.ride-input{min-height:64px;resize:vertical}
 .ride-badge-tool{background:#fff4cc;color:#7a5b00}
 .ride-badge-parent{background:#e8f5ec;color:#177245}
 /* スケジュール詳細内の「決まった配車」ブロック（配車がある日だけ表示） */
-.ride-decided{margin-top:10px;background:var(--sky);border-radius:10px;padding:10px 12px}
+.ride-decided{margin-top:10px;background:var(--sky);border-radius:10px;padding:10px 12px;max-width:100%;overflow:hidden}
 .ride-decided-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:900;font-size:14px;line-height:1.4}
 .ride-decided p{margin:5px 0 0;font-size:13.5px;line-height:1.65}
 .ride-decided p:first-of-type{margin-top:7px}
-.ride-decided-text{margin-top:7px;font-size:14px;line-height:1.8;white-space:pre-wrap;word-break:break-word;font-weight:600}
+.ride-decided-text{margin-top:7px;font-size:14px;line-height:1.8;white-space:pre;word-break:normal;overflow-wrap:normal;font-weight:600;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;padding-bottom:2px;scrollbar-width:thin}
 textarea.decided-textarea{min-height:150px;line-height:1.7}
 .decided-list-head{font-size:16px;font-weight:900;margin:20px 0 10px;max-width:820px}
 .decided-entry{max-width:820px;margin-bottom:12px}
