@@ -281,6 +281,11 @@ textarea.ride-input{min-height:64px;resize:vertical}
 .ride-entry.absent .ride-memo{font-size:12px}
 .ride-badge-tool{background:#fff4cc;color:#7a5b00}
 .ride-badge-parent{background:#e8f5ec;color:#177245}
+/* スケジュール詳細内の「決まった配車」ブロック（配車がある日だけ表示） */
+.ride-decided{margin-top:10px;background:var(--sky);border-radius:10px;padding:10px 12px}
+.ride-decided-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:900;font-size:14px;line-height:1.4}
+.ride-decided p{margin:5px 0 0;font-size:13.5px;line-height:1.65}
+.ride-decided p:first-of-type{margin-top:7px}
 @media(prefers-color-scheme:dark){.ride-badge-parent{background:#173d28;color:#7fd8a4}}
 /* ranking */
 @media(max-width:480px){.tabnav-inner{gap:4px;padding:8px 8px}.tabbtn{font-size:12px;padding:10px 2px}}
@@ -1023,6 +1028,8 @@ async function reloadRides(){
   try{
     const t=await fetchSheet('配車希望');
     rideFailed=false;rides=parseRides(t);renderRides();
+    /* スケジュール詳細にも配車情報を差し込んでいるため、そちらも描き直す */
+    renderSchedule();
   }catch(e){/* 読み直しに失敗したら今の表示をそのまま残す */}
 }
 /* 削除の確認はページ内UIで行う（サンドボックス内ではブラウザ標準の確認ダイアログが使えないため）。
@@ -1128,9 +1135,34 @@ function eventsByDate(){
   Object.keys(map).forEach(k=>map[k].sort((a,b)=>(a.time||'').localeCompare(b.time||'')));
   return map;
 }
+/* その日の配車が決まっている場合にだけ、スケジュール詳細へ差し込む配車情報。
+   配車希望の行事ラベル（例「12/20（日）39期生卒団式」）に含まれる日付と
+   スケジュールの日付を突き合わせ、参加者のうち車・道具車・当番車を出せる人が
+   1人でもいれば「配車あり」とみなしてブロックを返す。該当がなければ空文字を
+   返し、スケジュール詳細には何も表示しない。 */
+function decidedRideHTML(iso){
+  if(!iso||rideFailed||!rides.length)return'';
+  const items=rides.filter(r=>{
+    const d=rideEventDate(r.event);
+    return d&&isoOf(d.getFullYear(),d.getMonth(),d.getDate())===iso;
+  });
+  if(!items.length)return'';
+  const participants=items.filter(r=>rideIsCircle(r.attend));
+  const cars=participants.filter(r=>rideIsCircle(r.car));
+  const toolCars=participants.filter(r=>rideIsCircle(r.toolCar));
+  const dutyCars=participants.filter(r=>rideIsCircle(r.dutyCar));
+  if(!cars.length&&!toolCars.length&&!dutyCars.length)return'';
+  let seatsTotal=0;
+  cars.forEach(r=>{const n=rideSeatCount(r.seats);if(n!=null)seatsTotal+=n});
+  const nameOf=r=>esc(r.player||'（名前未入力）');
+  const carLine=cars.length?`<p>車を出す人：${cars.map(r=>{const n=rideSeatCount(r.seats);return nameOf(r)+(n!=null?'（'+n+'人まで）':'')}).join('、')}</p>`:'';
+  const toolLine=toolCars.length?`<p>道具車：${toolCars.map(nameOf).join('、')}</p>`:'';
+  const dutyLine=dutyCars.length?`<p>当番車：${dutyCars.map(nameOf).join('、')}</p>`:'';
+  return `<div class="ride-decided"><div class="ride-decided-head"><span class="meet-label">配車</span><span>車 ${cars.length}台${cars.length?'（あと'+seatsTotal+'人乗れます）':''}</span></div>${carLine}${toolLine}${dutyLine}</div>`;
+}
 function scheduleDetailHTML(s){
   const d=fmtDate(s.date);
-  return `<div class="item"><div class="datebox"><b>${d.md?d.md.split('/')[1]:'–'}</b><span>${d.md?d.md.split('/')[0]+'月・'+d.dow:''}</span></div><div class="item-main"><b>${esc(s.title||'予定')}</b><div class="meta">${d.full}${s.time?' '+esc(s.time)+'〜':''}${s.place?' ／ '+esc(s.place):''}</div>${s.meet?`<div class="meet-line"><span class="meet-label">集合</span><span>${esc(s.meet)}</span></div>`:''}${s.memo?`<div class="meta">${esc(s.memo)}</div>`:''}</div></div>`;
+  return `<div class="item"><div class="datebox"><b>${d.md?d.md.split('/')[1]:'–'}</b><span>${d.md?d.md.split('/')[0]+'月・'+d.dow:''}</span></div><div class="item-main"><b>${esc(s.title||'予定')}</b><div class="meta">${d.full}${s.time?' '+esc(s.time)+'〜':''}${s.place?' ／ '+esc(s.place):''}</div>${s.meet?`<div class="meet-line"><span class="meet-label">集合</span><span>${esc(s.meet)}</span></div>`:''}${s.memo?`<div class="meta">${esc(s.memo)}</div>`:''}${decidedRideHTML(s.date)}</div></div>`;
 }
 function renderCalDetail(){
   const box=$('#calDetail');if(!box)return;
