@@ -1344,8 +1344,14 @@ function formatNoticeBody(raw){
   }).join('');
 }
 function renderNotices(){
+  /* 当該日を過ぎたお知らせは表示しない（当日までは表示し、翌日以降は除外する）。
+     日付が読み取れないお知らせは判定できないため表示を続ける。
+     お知らせタブとホームのお知らせ欄の両方にこの絞り込みが効く。 */
+  const nowN=new Date();
+  const todayIsoN=isoOf(nowN.getFullYear(),nowN.getMonth(),nowN.getDate());
+  const upcoming=notices.filter(n=>!n.date||n.date>=todayIsoN);
   /* 実施日順（昇順）：2026年12月の行事のあとに2027年1月のグランド開きが来るよう、年をまたいでも時系列に並べる */
-  const sorted=[...notices].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+  const sorted=[...upcoming].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
   $('#noticeEmpty').style.display=(!loadFailed&&sorted.length===0)?'block':'none';
   $('#noticeList').innerHTML=sorted.map((n,i)=>{
     const d=fmtDate(n.date);
