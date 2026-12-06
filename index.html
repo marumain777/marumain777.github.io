@@ -286,6 +286,12 @@ textarea.ride-input{min-height:64px;resize:vertical}
 .ride-decided-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:900;font-size:14px;line-height:1.4}
 .ride-decided p{margin:5px 0 0;font-size:13.5px;line-height:1.65}
 .ride-decided p:first-of-type{margin-top:7px}
+.ride-decided-text{margin-top:7px;font-size:14px;line-height:1.8;white-space:pre-wrap;word-break:break-word;font-weight:600}
+textarea.decided-textarea{min-height:150px;line-height:1.7}
+.decided-list-head{font-size:16px;font-weight:900;margin:20px 0 10px;max-width:820px}
+.decided-entry{max-width:820px;margin-bottom:12px}
+.decided-entry h3{margin:0 0 6px;font-size:16px}
+.decided-entry .ride-decided-text{margin-top:0}
 @media(prefers-color-scheme:dark){.ride-badge-parent{background:#173d28;color:#7fd8a4}}
 /* ranking */
 @media(max-width:480px){.tabnav-inner{gap:4px;padding:8px 8px}.tabbtn{font-size:12px;padding:10px 2px}}
@@ -519,6 +525,29 @@ html[data-hatch-size="small"] .widget p{font-size:11px;margin:2px 0}
         <button class="ride-submit" id="rideSubmit" type="submit">送信する</button>
         <p class="ride-status" id="rideStatus" role="status" aria-live="polite"></p>
       </form>
+      <form class="card ride-form" id="decidedForm" novalidate>
+        <h3>決定した配車を書く</h3>
+        <p class="note" style="margin:0 0 12px">配車が決まったら、ここにそのまま書いてください。書いた内容は、その日のスケジュールの詳細に「配車（決定）」としてそのまま表示されます。書いていない日は、スケジュールに決定配車は表示されません。</p>
+        <div class="ride-field">
+          <label class="ride-label" for="decidedEvent">日付・行事</label>
+          <select class="ride-input" id="decidedEvent">
+            <option value="12/5（土）練習">12/5（土）練習</option>
+            <option value="12/6（日）練習">12/6（日）練習</option>
+            <option value="12/20（日）39期生卒団式">12/20（日）39期生卒団式</option>
+            <option value="12/27（日）グランド納め">12/27（日）グランド納め</option>
+            <option value="1/9（土）安全祈願・グランド開き">1/9（土）安全祈願・グランド開き</option>
+            <option value="その他">その他</option>
+          </select>
+        </div>
+        <div class="ride-field">
+          <label class="ride-label" for="decidedText">決定した配車<span class="ride-required">必須</span></label>
+          <textarea class="ride-input decided-textarea" id="decidedText" placeholder="例：&#10;西山号→カンタ・リク・トラノスケ&#10;小林父号→道具車&#10;お休み：レイ"></textarea>
+          <p class="ride-error" id="decidedError" hidden>決定した配車の内容を入力してください。</p>
+        </div>
+        <button class="ride-submit" id="decidedSubmit" type="submit">決定した配車を保存する</button>
+        <p class="ride-status" id="decidedStatus" role="status" aria-live="polite"></p>
+      </form>
+      <div id="decidedList"></div>
       <div id="rideList"></div>
       <div class="empty" id="rideEmpty" style="display:none;max-width:820px"><b>まだ回答は届いていません</b>フォームから回答を送ると、ここに表示されます。</div>
     </section>
@@ -578,7 +607,7 @@ html[data-hatch-size="small"] .widget p{font-size:11px;margin:2px 0}
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const SHEET_ID='15NjbG9nS0HZrUCxudqIF04w0J8MUpnesSwvyubx_6IY';
-let schedules=[], matches=[], notices=[], batters=[], pitchers=[], rides=[], rideFailed=false, loadFailed=false, personalFailed=false, selectedMatchIdx=null;
+let schedules=[], matches=[], notices=[], batters=[], pitchers=[], rides=[], decidedRides=[], decidedTabRides=[], rideFailed=false, loadFailed=false, personalFailed=false, selectedMatchIdx=null;
 /* 表示から外す選手（シートのデータ自体は残す）。ダブルヘッダーの振り分け計算や
    防御率の規定に使う試合数のカウントには全行を使うため、除外は表示と
    ランキング集計の段階でのみ行う。 */
@@ -908,11 +937,11 @@ function assignPersonal(){
 function rideIsCircle(s){return String(s||'').indexOf('⭕')>=0}
 function rideIsCross(s){return String(s||'').indexOf('✖')>=0}
 function parseRides(table){
-  if(!table)return[];
+  if(!table){decidedRides=[];return[]}
   let rows=tableRows(table);
   /* 1行目はフォーム回答シートの見出し（A列=タイムスタンプ）なので除外する */
   if(rows.length&&(cellText(rows[0][0]).indexOf('タイムスタンプ')>=0||cellText(rows[0][1]).indexOf('日付')>=0||cellText(rows[0][2]).indexOf('名前')>=0))rows=rows.slice(1);
-  return rows.map(cells=>{
+  const all=rows.map(cells=>{
     const legacy=cellText(cells[6]).trim(); /* 旧統合列（道具車・当番車） */
     const tool=cellText(cells[8]).trim(),duty=cellText(cells[9]).trim();
     return {
@@ -928,6 +957,10 @@ function parseRides(table){
       id:cellText(cells[11]).trim()
     };
   }).filter(r=>r.player||r.event||r.attend||r.car);
+  /* 「決定した配車を書く」フォームから送られた行（子供の名前が「決定配車」）は、
+     希望の集計には混ぜず、決定配車の自由記述として取り分ける。本文は「その他」欄。 */
+  decidedRides=all.filter(r=>r.player==='決定配車'&&r.memo).map(r=>({event:r.event,text:r.memo,id:r.id}));
+  return all.filter(r=>r.player!=='決定配車');
 }
 function rideSeatCount(s){
   const t=normalizeNumStr(s);
@@ -959,17 +992,20 @@ function rideEventIsPast(label){
   const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   return d<today;
 }
-/* フォームの「日付・行事」プルダウンから、実施日が過ぎた選択肢を取り除く（当日は残す） */
+/* フォームの「日付・行事」プルダウンから、実施日が過ぎた選択肢を取り除く（当日は残す）。
+   希望フォームと決定配車フォームの両方に同じ絞り込みを効かせる */
 function filterRideEventOptions(){
-  const sel=$('#rideEvent');if(!sel)return;
-  let removedSelected=false;
-  [...sel.options].forEach(o=>{
-    if(rideEventIsPast(o.value||o.textContent)){
-      if(o.selected)removedSelected=true;
-      o.remove();
-    }
+  ['#rideEvent','#decidedEvent'].forEach(selId=>{
+    const sel=$(selId);if(!sel)return;
+    let removedSelected=false;
+    [...sel.options].forEach(o=>{
+      if(rideEventIsPast(o.value||o.textContent)){
+        if(o.selected)removedSelected=true;
+        o.remove();
+      }
+    });
+    if(removedSelected&&sel.options.length)sel.selectedIndex=0;
   });
-  if(removedSelected&&sel.options.length)sel.selectedIndex=0;
 }
 function renderRides(){
   const listEl=$('#rideList'),emptyEl=$('#rideEmpty');
@@ -1010,7 +1046,8 @@ function renderRides(){
     const parentBadge=r=>(r.parentAttend==='父参加'||r.parentAttend==='母参加'||r.parentAttend==='父母参加')?` <span class="pill ride-badge-parent">${esc(r.parentAttend)}</span>`:'';
     const participantBlock=participants.length?`<div class="ride-block"><h4>参加する（${participants.length}人）</h4>${participants.map(r=>{const n=rideSeatCount(r.seats);const carBadge=rideIsCircle(r.car)?` <span class="pill blue">車${n!=null?' '+n+'人まで':''}</span>`:'';const toolBadge=rideIsCircle(r.toolCar)?` <span class="pill ride-badge-tool">道具車</span>`:'';const dutyBadge=rideIsCircle(r.dutyCar)?` <span class="pill ride-badge-tool">当番車</span>`:'';return `<div class="ride-entry"><div class="ride-name">${esc(r.player||'（名前未入力）')}${carBadge}${toolBadge}${dutyBadge}${parentBadge(r)}${delBtn(r)}</div>${r.memo?`<div class="ride-memo">${esc(r.memo)}</div>`:''}</div>`}).join('')}</div>`:'';
     const absentBlock=absents.length?`<div class="ride-block"><h4>不参加（${absents.length}人）</h4>${absents.map(r=>`<div class="ride-entry absent"><div class="ride-name">${esc(r.player||'（名前未入力）')}${parentBadge(r)}${delBtn(r)}</div>${r.memo?`<div class="ride-memo">${esc(r.memo)}</div>`:''}</div>`).join('')}</div>`:'';
-    return `<div class="card ride-group"><h3>${esc(g.label)}</h3>${summary}${participantBlock}${absentBlock}</div>`;
+    const dec=decidedForEventKey(rideEventKey(g.label));
+    return `<div class="card ride-group"><h3>${esc(g.label)}</h3>${summary}${dec?decidedBlockHTML(dec.text):''}${participantBlock}${absentBlock}</div>`;
   }).join('');
   listEl.querySelectorAll('[data-ride-del]').forEach(btn=>btn.addEventListener('click',()=>askDeleteRide(btn)));
 }
@@ -1027,7 +1064,7 @@ function saveRideIds(ids){
 async function reloadRides(){
   try{
     const t=await fetchSheet('配車希望');
-    rideFailed=false;rides=parseRides(t);renderRides();
+    rideFailed=false;rides=parseRides(t);renderRides();renderDecidedList();
     /* スケジュール詳細にも配車情報を差し込んでいるため、そちらも描き直す */
     renderSchedule();
   }catch(e){/* 読み直しに失敗したら今の表示をそのまま残す */}
@@ -1105,6 +1142,58 @@ async function deleteRide(id){
   const nameEl=$('#ridePlayer');
   if(nameEl)nameEl.addEventListener('input',()=>{const errEl=$('#rideNameError');if(errEl&&nameEl.value.trim())errEl.hidden=true});
 })();
+/* ---- 決定した配車の一覧と入力フォーム ----
+   フォームから送った内容は、配車希望シートに「決定配車」行として保存される
+   （既存の送信の仕組みをそのまま使う）。保存した本人のスマホからは削除できる。 */
+function renderDecidedList(){
+  const box=$('#decidedList');if(!box)return;
+  const list=decidedEntries();
+  if(!list.length){box.innerHTML='';return}
+  const myIds=getRideIds();
+  box.innerHTML=`<h3 class="decided-list-head">決定した配車</h3>`+list.map(d=>{
+    const del=(d.id&&myIds.indexOf(d.id)>=0)?`<div style="margin-top:8px"><span class="ride-del-wrap"><button type="button" class="ride-del-btn" data-ride-del="${esc(d.id)}">削除</button></span></div>`:'';
+    return `<div class="card decided-entry"><h3>${esc(d.event||fmtDate(d.dateIso).full)}</h3><div class="ride-decided-text">${esc(d.text)}</div>${del}</div>`;
+  }).join('');
+  box.querySelectorAll('[data-ride-del]').forEach(btn=>btn.addEventListener('click',()=>askDeleteRide(btn)));
+}
+(function(){
+  const form=$('#decidedForm');if(!form)return;
+  form.addEventListener('submit',async ev=>{
+    ev.preventDefault();
+    const textEl=$('#decidedText'),errEl=$('#decidedError'),statusEl=$('#decidedStatus'),btn=$('#decidedSubmit');
+    const text=textEl.value.trim();
+    if(!text){
+      if(errEl)errEl.hidden=false;
+      textEl.focus();
+      return;
+    }
+    if(errEl)errEl.hidden=true;
+    const id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+    const params=new URLSearchParams();
+    params.set('action','add');
+    params.set('id',id);
+    params.set('event',$('#decidedEvent').value);
+    params.set('player','決定配車');
+    params.set('attend','⭕️（参加）');
+    params.set('parentAttend','参加しない');
+    params.set('car','✖️（出せません）');
+    params.set('seats','');
+    params.set('toolCar','✖️（できません）');
+    params.set('dutyCar','✖️（できません）');
+    params.set('memo',text);
+    btn.disabled=true;btn.textContent='保存しています…';
+    if(statusEl)statusEl.textContent='';
+    try{await fetch(RIDE_API_URL,{method:'POST',mode:'no-cors',body:params})}catch(e){}
+    const ids=getRideIds();ids.push(id);saveRideIds(ids);
+    if(statusEl)statusEl.textContent='保存しました';
+    toast('決定した配車を保存しました');
+    textEl.value='';
+    btn.disabled=false;btn.textContent='決定した配車を保存する';
+    setTimeout(reloadRides,1500);
+  });
+  const textEl=$('#decidedText');
+  if(textEl)textEl.addEventListener('input',()=>{const errEl=$('#decidedError');if(errEl&&textEl.value.trim())errEl.hidden=true});
+})();
 function parseNotices(table){
   let rows=tableRows(table);
   if(rows.length&&isHeaderRow(rows[0]))rows=rows.slice(1);
@@ -1135,13 +1224,58 @@ function eventsByDate(){
   Object.keys(map).forEach(k=>map[k].sort((a,b)=>(a.time||'').localeCompare(b.time||'')));
   return map;
 }
+/* 決定した配車（そのまま書ける自由記述）。出典は次の2つで、どちらも無い日は
+   従来どおり希望の集計から自動で作るブロックにフォールバックする。
+   1) 配車タブの「決定した配車を書く」フォームから送られた行（配車希望シートの
+      「決定配車」行として保存され、parseRides が取り分けたもの）
+   2) シートの「決定配車」タブに直接書かれた行（A列=日付・行事、B列=内容）
+   同じ日に複数あれば、後に読み込まれた（新しい）方を優先する。 */
+const DECIDED_SAMPLE={event:'12/5（土）練習',text:'西山号→カンタ・リク・トラノスケ\n佐藤母号→ハルト・ショウタ➕️伊藤母\n高嶋母号→コウシン・シゲオミ・ケイジュ➕️長谷川母\n鈴木母号→エイト・セイヤ・ハル➕️鈴木父\n水村父号→ケイスケ・コザサ・コバヤシ\n小林父号→道具車\n丸山父号→当番車➕️丸山母\nお休み:レイ'};
+function decidedEntries(){
+  const list=decidedRides.concat(decidedTabRides).map(d=>{
+    const dt=d.dateIso?null:rideEventDate(d.event);
+    return {event:d.event,text:d.text,id:d.id||'',dateIso:d.dateIso||(dt?isoOf(dt.getFullYear(),dt.getMonth(),dt.getDate()):'')};
+  }).filter(d=>d.text&&(d.dateIso||d.event));
+  /* 本人からサンプルとして渡された12/5分。シート側に同じ日の決定配車があれば
+     そちらを優先し、サンプルは表示しない */
+  const sd=rideEventDate(DECIDED_SAMPLE.event);
+  const sIso=sd?isoOf(sd.getFullYear(),sd.getMonth(),sd.getDate()):'';
+  if(sIso&&!list.some(d=>d.dateIso===sIso))list.push({event:DECIDED_SAMPLE.event,text:DECIDED_SAMPLE.text,id:'',dateIso:sIso});
+  return list;
+}
+function decidedForDate(iso){
+  const list=decidedEntries().filter(d=>d.dateIso===iso);
+  return list.length?list[list.length-1]:null;
+}
+function decidedForEventKey(key){
+  const list=decidedEntries().filter(d=>rideEventKey(d.event)===key);
+  return list.length?list[list.length-1]:null;
+}
+function decidedBlockHTML(text){
+  return `<div class="ride-decided"><div class="ride-decided-head"><span class="meet-label">配車（決定）</span></div><div class="ride-decided-text">${esc(text)}</div></div>`;
+}
+function parseDecidedTab(table){
+  if(!table)return[];
+  let rows=tableRows(table);
+  if(rows.length&&(cellText(rows[0][0]).indexOf('日付')>=0||cellText(rows[0][0]).indexOf('行事')>=0||cellText(rows[0][1]).indexOf('配車')>=0))rows=rows.slice(1);
+  return rows.map(cells=>({
+    event:cellText(cells[0]).trim(),
+    dateIso:parseDateCell(cells[0]),
+    text:cellText(cells[1]).trim(),
+    id:''
+  })).filter(d=>d.text&&(d.event||d.dateIso));
+}
 /* その日の配車が決まっている場合にだけ、スケジュール詳細へ差し込む配車情報。
    配車希望の行事ラベル（例「12/20（日）39期生卒団式」）に含まれる日付と
    スケジュールの日付を突き合わせ、参加者のうち車・道具車・当番車を出せる人が
    1人でもいれば「配車あり」とみなしてブロックを返す。該当がなければ空文字を
    返し、スケジュール詳細には何も表示しない。 */
 function decidedRideHTML(iso){
-  if(!iso||rideFailed||!rides.length)return'';
+  if(!iso)return'';
+  /* 決定した配車が書かれている日は、その内容をそのまま表示する（自動集計より優先） */
+  const dec=decidedForDate(iso);
+  if(dec)return decidedBlockHTML(dec.text);
+  if(rideFailed||!rides.length)return'';
   const items=rides.filter(r=>{
     const d=rideEventDate(r.event);
     return d&&isoOf(d.getFullYear(),d.getMonth(),d.getDate())===iso;
@@ -1601,14 +1735,14 @@ async function loadData(manual){
   const st=$('#loadStatus'),btn=$('#refreshBtn');
   st.textContent='データを読み込んでいます…';st.classList.remove('err');btn.disabled=true;
   try{
-    const [st1,st2,st3,st4,st5,st6]=await Promise.all([fetchSheet('スケジュール'),fetchSheet('対戦成績'),fetchSheet('お知らせ'),fetchSheet('野手成績').catch(()=>null),fetchSheet('投手成績').catch(()=>null),fetchSheet('配車希望').catch(()=>null)]);
+    const [st1,st2,st3,st4,st5,st6,st7]=await Promise.all([fetchSheet('スケジュール'),fetchSheet('対戦成績'),fetchSheet('お知らせ'),fetchSheet('野手成績').catch(()=>null),fetchSheet('投手成績').catch(()=>null),fetchSheet('配車希望').catch(()=>null),fetchSheet('決定配車').catch(()=>null)]);
     schedules=parseSchedule(st1);matches=parseMatches(st2);notices=parseNotices(st3);loadFailed=false;
-    rideFailed=!st6;rides=parseRides(st6);
+    rideFailed=!st6;rides=parseRides(st6);decidedTabRides=parseDecidedTab(st7);
     matches.forEach((m,i)=>m._idx=i);
     personalFailed=!st4||!st5;
     batters=parseBatters(st4);pitchers=parsePitchers(st5);
     assignPersonal();
-    renderSchedule();renderMatches();renderNotices();renderRides();renderRanking();
+    renderSchedule();renderMatches();renderNotices();renderRides();renderDecidedList();renderRanking();
     if(selectedMatchIdx!=null&&matches[selectedMatchIdx])renderMatchDetail();
     const now=new Date();
     st.textContent='最終更新：'+now.getFullYear()+'/'+(now.getMonth()+1)+'/'+now.getDate()+' '+pad(now.getHours())+':'+pad(now.getMinutes());
