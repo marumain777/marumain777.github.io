@@ -525,28 +525,6 @@ html[data-hatch-size="small"] .widget p{font-size:11px;margin:2px 0}
         <button class="ride-submit" id="rideSubmit" type="submit">送信する</button>
         <p class="ride-status" id="rideStatus" role="status" aria-live="polite"></p>
       </form>
-      <form class="card ride-form" id="decidedForm" novalidate>
-        <h3>決定した配車を書く</h3>
-        <p class="note" style="margin:0 0 12px">配車が決まったら、ここにそのまま書いてください。書いた内容は、その日のスケジュールの詳細に「配車（決定）」としてそのまま表示されます。書いていない日は、スケジュールに決定配車は表示されません。</p>
-        <div class="ride-field">
-          <label class="ride-label" for="decidedEvent">日付・行事</label>
-          <select class="ride-input" id="decidedEvent">
-            <option value="12/5（土）練習">12/5（土）練習</option>
-            <option value="12/6（日）練習">12/6（日）練習</option>
-            <option value="12/20（日）39期生卒団式">12/20（日）39期生卒団式</option>
-            <option value="12/27（日）グランド納め">12/27（日）グランド納め</option>
-            <option value="1/9（土）安全祈願・グランド開き">1/9（土）安全祈願・グランド開き</option>
-            <option value="その他">その他</option>
-          </select>
-        </div>
-        <div class="ride-field">
-          <label class="ride-label" for="decidedText">決定した配車<span class="ride-required">必須</span></label>
-          <textarea class="ride-input decided-textarea" id="decidedText" placeholder="例：&#10;西山号→カンタ・リク・トラノスケ&#10;小林父号→道具車&#10;お休み：レイ"></textarea>
-          <p class="ride-error" id="decidedError" hidden>決定した配車の内容を入力してください。</p>
-        </div>
-        <button class="ride-submit" id="decidedSubmit" type="submit">決定した配車を保存する</button>
-        <p class="ride-status" id="decidedStatus" role="status" aria-live="polite"></p>
-      </form>
       <div id="decidedList"></div>
       <div id="rideList"></div>
       <div class="empty" id="rideEmpty" style="display:none;max-width:820px"><b>まだ回答は届いていません</b>フォームから回答を送ると、ここに表示されます。</div>
