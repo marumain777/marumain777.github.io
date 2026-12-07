@@ -525,7 +525,6 @@ html[data-hatch-size="small"] .widget p{font-size:11px;margin:2px 0}
         <button class="ride-submit" id="rideSubmit" type="submit">送信する</button>
         <p class="ride-status" id="rideStatus" role="status" aria-live="polite"></p>
       </form>
-      <div id="decidedList"></div>
       <div id="rideList"></div>
       <div class="empty" id="rideEmpty" style="display:none;max-width:820px"><b>まだ回答は届いていません</b>フォームから回答を送ると、ここに表示されます。</div>
     </section>
@@ -1040,7 +1039,7 @@ function saveRideIds(ids){
 async function reloadRides(){
   try{
     const t=await fetchSheet('配車希望');
-    rideFailed=false;rides=parseRides(t);renderRides();renderDecidedList();
+    rideFailed=false;rides=parseRides(t);renderRides();
     /* スケジュール詳細にも配車情報を差し込んでいるため、そちらも描き直す */
     renderSchedule();
   }catch(e){/* 読み直しに失敗したら今の表示をそのまま残す */}
@@ -1118,20 +1117,6 @@ async function deleteRide(id){
   const nameEl=$('#ridePlayer');
   if(nameEl)nameEl.addEventListener('input',()=>{const errEl=$('#rideNameError');if(errEl&&nameEl.value.trim())errEl.hidden=true});
 })();
-/* ---- 決定した配車の一覧と入力フォーム ----
-   フォームから送った内容は、配車希望シートに「決定配車」行として保存される
-   （既存の送信の仕組みをそのまま使う）。保存した本人のスマホからは削除できる。 */
-function renderDecidedList(){
-  const box=$('#decidedList');if(!box)return;
-  const list=decidedEntries();
-  if(!list.length){box.innerHTML='';return}
-  const myIds=getRideIds();
-  box.innerHTML=`<h3 class="decided-list-head">決定した配車</h3>`+list.map(d=>{
-    const del=(d.id&&myIds.indexOf(d.id)>=0)?`<div style="margin-top:8px"><span class="ride-del-wrap"><button type="button" class="ride-del-btn" data-ride-del="${esc(d.id)}">削除</button></span></div>`:'';
-    return `<div class="card decided-entry"><h3>${esc(d.event||fmtDate(d.dateIso).full)}</h3><div class="ride-decided-text">${esc(d.text)}</div>${del}</div>`;
-  }).join('');
-  box.querySelectorAll('[data-ride-del]').forEach(btn=>btn.addEventListener('click',()=>askDeleteRide(btn)));
-}
 (function(){
   const form=$('#decidedForm');if(!form)return;
   form.addEventListener('submit',async ev=>{
@@ -1718,7 +1703,7 @@ async function loadData(manual){
     personalFailed=!st4||!st5;
     batters=parseBatters(st4);pitchers=parsePitchers(st5);
     assignPersonal();
-    renderSchedule();renderMatches();renderNotices();renderRides();renderDecidedList();renderRanking();
+    renderSchedule();renderMatches();renderNotices();renderRides();renderRanking();
     if(selectedMatchIdx!=null&&matches[selectedMatchIdx])renderMatchDetail();
     const now=new Date();
     st.textContent='最終更新：'+now.getFullYear()+'/'+(now.getMonth()+1)+'/'+now.getDate()+' '+pad(now.getHours())+':'+pad(now.getMinutes());
