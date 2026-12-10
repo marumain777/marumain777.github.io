@@ -305,15 +305,7 @@ textarea.decided-textarea{min-height:150px;line-height:1.7}
 .tshirt-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
 .tshirt-row:first-of-type{border-top:0}
 .tshirt-size{flex:0 0 52px;font-weight:800;font-size:14px}
-.tshirt-qty{flex:1;text-align:center;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
-.tshirt-stepbtn{flex:0 0 auto;width:40px;height:40px;min-height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--sky);color:var(--ink);font-size:19px;font-weight:900;line-height:1;display:grid;place-items:center;padding:0}
-.tshirt-stepbtn:active{transform:scale(.94)}
-.tshirt-stepbtn:disabled{opacity:.45;cursor:default;transform:none}
-.tshirt-addrow{display:flex;gap:8px;margin-top:8px}
-.tshirt-addrow select{flex:1;min-width:0;font:inherit;font-size:15px;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px}
-.tshirt-addbtn{flex:0 0 auto;border:0;border-radius:10px;padding:9px 18px;font-weight:800;font-size:14px;background:var(--navy);color:#fff;min-height:44px}
-@media(prefers-color-scheme:dark){.tshirt-addbtn{background:#fff;color:#12263f}}
-.tshirt-addbtn:disabled{opacity:.5;cursor:default}
+.tshirt-qty{flex:1;text-align:right;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
 .tshirt-msg{font-size:13px;color:var(--muted);margin:0}
 .tshirt-msg.err{color:var(--red2);font-weight:700}
 /* ranking */
@@ -606,7 +598,7 @@ html[data-hatch-size="small"] .widget p{font-size:11px;margin:2px 0}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const SHEET_ID='15NjbG9nS0HZrUCxudqIF04w0J8MUpnesSwvyubx_6IY';
 let schedules=[], matches=[], notices=[], batters=[], pitchers=[], rides=[], decidedRides=[], decidedTabRides=[], rideFailed=false, loadFailed=false, personalFailed=false, selectedMatchIdx=null;
-let tshirtOrders=null, tshirtFailed=false, tshirtBusy=false, tshirtLoading=false;
+let tshirtOrders=null, tshirtFailed=false, tshirtLoading=false;
 /* 表示から外す選手（シートのデータ自体は残す）。ダブルヘッダーの振り分け計算や
    防御率の規定に使う試合数のカウントには全行を使うため、除外は表示と
    ランキング集計の段階でのみ行う。 */
@@ -1188,11 +1180,10 @@ function parseNotices(table){
     body:cellText(cells[2]).trim()
   })).filter(n=>n.date||n.title||n.body);
 }
-/* ---- サブTシャツ注文（「Tシャツ注文」シートと連動） ----
-   1枚3,000円。金額は各個人の合計額のみを表示する（全体合計は出さない）。
-   変更は配車と同じ Apps Script へ action='tshirt_set' で送り、シートへ保存する。 */
+/* ---- サブTシャツ注文（「Tシャツ注文」シートと連動・表示専用） ----
+   サイズと枚数は確定済みのため、ここでは変更できない。名前・サイズ・枚数と
+   各個人の合計金額（合計枚数×3,000円）のみを表示する（全体合計は出さない）。 */
 const TSHIRT_PRICE=3000;
-const TSHIRT_SIZES=['MD','LG','XL','XXL','3XL'];
 function parseTshirt(table){
   if(!table)return[];
   let rows=tableRows(table);
@@ -1227,24 +1218,11 @@ function renderTshirtBoxes(){
       box.innerHTML=`<h4>サブTシャツ 購入希望</h4><p class="tshirt-msg">まだ注文はありません。</p>`;
       return;
     }
-    const dis=tshirtBusy?' disabled':'';
-    box.innerHTML=`<h4>サブTシャツ 購入希望</h4><p class="tshirt-price">1枚 ${fmtYen(TSHIRT_PRICE)} ／ ＋・−ボタンで枚数を変更できます（全員で共有されます）</p>`+groups.map(g=>{
+    box.innerHTML=`<h4>サブTシャツ 購入希望</h4><p class="tshirt-price">1枚 ${fmtYen(TSHIRT_PRICE)}</p>`+groups.map(g=>{
       const totalQty=g.rows.reduce((s,r)=>s+(r.qty||0),0);
-      const rowsHtml=g.rows.map(r=>`<div class="tshirt-row"><span class="tshirt-size">${esc(r.size)}</span><button type="button" class="tshirt-stepbtn" data-tshirt-dec data-name="${esc(g.name)}" data-size="${esc(r.size)}" data-qty="${r.qty}" aria-label="${esc(g.name)} ${esc(r.size)}を1枚減らす"${dis}>−</button><span class="tshirt-qty">${r.qty}枚</span><button type="button" class="tshirt-stepbtn" data-tshirt-inc data-name="${esc(g.name)}" data-size="${esc(r.size)}" data-qty="${r.qty}" aria-label="${esc(g.name)} ${esc(r.size)}を1枚増やす"${dis}>＋</button></div>`).join('');
-      const opts=TSHIRT_SIZES.map(s=>`<option value="${s}">${s}</option>`).join('');
-      return `<div class="tshirt-person"><div class="tshirt-person-head"><span class="tshirt-person-name">${esc(g.name)}</span><span class="tshirt-person-total">合計 ${fmtYen(totalQty*TSHIRT_PRICE)}</span></div>${rowsHtml}<div class="tshirt-addrow"><select data-tshirt-addsel aria-label="${esc(g.name)}に追加するサイズ"${dis}>${opts}</select><button type="button" class="tshirt-addbtn" data-tshirt-add data-name="${esc(g.name)}"${dis}>サイズを追加</button></div></div>`;
+      const rowsHtml=g.rows.map(r=>`<div class="tshirt-row"><span class="tshirt-size">${esc(r.size)}</span><span class="tshirt-qty">${r.qty}枚</span></div>`).join('');
+      return `<div class="tshirt-person"><div class="tshirt-person-head"><span class="tshirt-person-name">${esc(g.name)}</span><span class="tshirt-person-total">合計 ${fmtYen(totalQty*TSHIRT_PRICE)}</span></div>${rowsHtml}</div>`;
     }).join('');
-    box.querySelectorAll('[data-tshirt-dec]').forEach(b=>b.addEventListener('click',()=>setTshirt(b.dataset.name,b.dataset.size,Number(b.dataset.qty)-1)));
-    box.querySelectorAll('[data-tshirt-inc]').forEach(b=>b.addEventListener('click',()=>setTshirt(b.dataset.name,b.dataset.size,Number(b.dataset.qty)+1)));
-    box.querySelectorAll('[data-tshirt-add]').forEach(b=>b.addEventListener('click',()=>{
-      const person=b.closest('.tshirt-person');
-      const sel=person?person.querySelector('[data-tshirt-addsel]'):null;
-      if(!sel)return;
-      const size=sel.value;
-      const g2=tshirtGroups().filter(x=>x.name===b.dataset.name)[0];
-      const row=g2?g2.rows.filter(r=>r.size===size)[0]:null;
-      setTshirt(b.dataset.name,size,row?row.qty+1:1);
-    }));
   });
 }
 async function loadTshirt(){
@@ -1258,19 +1236,6 @@ async function loadTshirt(){
   }
   tshirtLoading=false;
   renderTshirtBoxes();
-}
-async function setTshirt(name,size,qty){
-  if(tshirtBusy||!name||!size)return;
-  if(qty<0)qty=0;
-  tshirtBusy=true;renderTshirtBoxes();
-  const params=new URLSearchParams();
-  params.set('action','tshirt_set');
-  params.set('name',name);
-  params.set('size',size);
-  params.set('qty',String(qty));
-  try{await fetch(RIDE_API_URL,{method:'POST',mode:'no-cors',body:params})}catch(e){}
-  toast('注文を更新しました');
-  setTimeout(async()=>{await loadTshirt();tshirtBusy=false;renderTshirtBoxes()},1500);
 }
 function resultOf(m){
   if(m.scoreFor!=null&&m.scoreAgainst!=null)return m.scoreFor>m.scoreAgainst?'win':m.scoreFor<m.scoreAgainst?'lose':'draw';
