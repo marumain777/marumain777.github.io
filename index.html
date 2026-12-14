@@ -126,6 +126,16 @@ a{color:var(--navy2)}
 @media(prefers-color-scheme:dark){.meet-label{background:#fff;color:#12263f}}
 .next-card .meet-line{font-size:24px;margin-top:10px}
 .next-card .meet-label{font-size:13px;padding:5px 11px}
+/* schedule detail: facts as labeled rows, memo as readable body text */
+.sched-item{padding:16px}
+.sched-title{font-size:17px;line-height:1.45;display:block}
+.sched-facts{margin-top:9px;display:flex;flex-direction:column;gap:6px}
+.sched-fact{display:flex;align-items:baseline;gap:8px;font-size:14.5px;line-height:1.6;color:var(--ink)}
+.sched-fact-label{flex:0 0 42px;text-align:center;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--muted);background:var(--sky);border:1px solid var(--line);border-radius:6px;padding:2px 0;line-height:1.5}
+.sched-fact>span:last-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.sched-memo{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.sched-memo-label{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted);margin-bottom:6px}
+.sched-memo .notice-body{font-size:15px;line-height:1.9}
 .notice-body{font-size:14.5px;line-height:1.85;word-break:break-word;color:var(--ink)}
 .notice-body p{margin:0 0 12px}
 .notice-body p:last-child{margin-bottom:0}
@@ -1411,7 +1421,7 @@ function decidedRideHTML(iso){
 }
 function scheduleDetailHTML(s){
   const d=fmtDate(s.date);
-  return `<div class="item"><div class="datebox"><b>${d.md?d.md.split('/')[1]:'–'}</b><span>${d.md?d.md.split('/')[0]+'月・'+d.dow:''}</span></div><div class="item-main"><b>${esc(s.title||'予定')}</b><div class="meta">${d.full}${s.time?' '+esc(s.time)+'〜':''}${s.place?' ／ '+esc(s.place):''}</div>${s.meet?`<div class="meet-line"><span class="meet-label">集合</span><span>${esc(s.meet)}</span></div>`:''}${s.memo?`<div class="meta">${esc(s.memo)}</div>`:''}${decidedRideHTML(s.date)}</div></div>`;
+  return `<div class="item sched-item"><div class="datebox"><b>${d.md?d.md.split('/')[1]:'–'}</b><span>${d.md?d.md.split('/')[0]+'月・'+d.dow:''}</span></div><div class="item-main"><b class="sched-title">${esc(s.title||'予定')}</b><div class="sched-facts"><div class="sched-fact"><span class="sched-fact-label">日時</span><span>${d.full}${s.time?'　'+esc(s.time)+'〜':''}</span></div>${s.place?`<div class="sched-fact"><span class="sched-fact-label">場所</span><span>${esc(s.place)}</span></div>`:''}</div>${s.meet?`<div class="meet-line"><span class="meet-label">集合</span><span>${esc(s.meet)}</span></div>`:''}${s.memo?`<div class="sched-memo"><div class="sched-memo-label">詳細</div><div class="notice-body">${formatNoticeBody(s.memo)}</div></div>`:''}${decidedRideHTML(s.date)}</div></div>`;
 }
 function renderCalDetail(){
   const box=$('#calDetail');if(!box)return;
@@ -1514,7 +1524,7 @@ function renderSchedule(){
   }
   renderCalendar();
   const up=list.find(s=>s.date&&s.date>=todayIso);
-  if(up){const d=fmtDate(up.date);$('#nextBox').innerHTML=`<div class="next-date">${d.full}</div><p style="font-weight:800;font-size:18px;margin:6px 0 2px">${esc(up.title||'予定')}</p>${(up.time||up.place)?`<p class="meta">${up.time?esc(up.time)+'〜 ':''}${up.place?esc(up.place):''}</p>`:''}${up.meet?`<div class="meet-line"><span class="meet-label">集合</span><span>${esc(up.meet)}</span></div>`:''}${up.memo?`<p class="meta" style="margin-top:6px">${esc(up.memo)}</p>`:''}`;$('#wNext').textContent=d.full+' '+ (up.title||'予定');}
+  if(up){const d=fmtDate(up.date);$('#nextBox').innerHTML=`<div class="next-date">${d.full}</div><p style="font-weight:800;font-size:18px;margin:6px 0 2px">${esc(up.title||'予定')}</p>${(up.time||up.place)?`<p class="meta">${up.time?esc(up.time)+'〜 ':''}${up.place?esc(up.place):''}</p>`:''}${up.meet?`<div class="meet-line"><span class="meet-label">集合</span><span>${esc(up.meet)}</span></div>`:''}${up.memo?`<div class="sched-memo"><div class="sched-memo-label">詳細</div><div class="notice-body">${formatNoticeBody(up.memo)}</div></div>`:''}`;$('#wNext').textContent=d.full+' '+ (up.title||'予定');}
   else if(loadFailed){/* keep error box */}
   else{$('#nextBox').innerHTML=`<div class="next-date">次の予定は<br>まだ登録されていません</div><p class="meta">管理者がスプレッドシートに予定を入力すると、ここに一番近い予定が表示されます。</p>`;$('#wNext').textContent='次の予定は未登録です';}
 }
