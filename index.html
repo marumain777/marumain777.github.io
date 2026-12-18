@@ -724,7 +724,7 @@ function weatherBadgeHTML(iso){
   const w=weatherFor(iso);
   if(!w)return'';
   const probText=w.prob!=null?('降水確率 '+w.prob+'%'):'降水確率 —';
-  return `<span class="wx" title="川越の天気予報：${esc(w.label)}・${esc(probText)}"><span class="wx-icon" aria-hidden="true">${w.icon}</span><span class="wx-label">${esc(w.label)}</span>${w.prob!=null?`<span class="wx-prob">${w.prob}%</span>`:''}</span>`;
+  return `<span class="wx" title="川越の天気予報：${esc(w.label)}・${esc(probText)}"><span class="wx-icon" aria-hidden="true">${w.icon}</span><span class="wx-label">${esc(w.label)}</span>${w.prob!=null?`<span class="wx-prob">降水確率${w.prob}%</span>`:''}</span>`;
 }
 function weatherCalHTML(iso){
   const w=weatherFor(iso);
